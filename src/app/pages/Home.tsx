@@ -25,7 +25,7 @@ import { Container, Reveal } from '../components/ui'
  */
 export function Home() {
   const { settings, categories, products } = useStore()
-  useSeo('HOTS — House of Sarees | Premium Indian Ethnic Fashion', settings.heroText)
+  useSeo('HOTS — House of the Sarees | Premium Indian Ethnic Fashion', settings.heroText)
 
   const sorted = [...products].sort((a, b) => b.createdAt - a.createdAt)
   const fresh = sorted.filter((p) => p.isNew)
@@ -57,7 +57,7 @@ export function Home() {
             <Reveal>
               <div className="mx-auto max-w-2xl text-center">
                 <p className="eyebrow text-bronze">Loved and re-ordered</p>
-                <h2 id="bestsellers-heading" className="font-display mt-4 text-[40px] leading-[1.02] sm:text-[58px]">
+                <h2 id="bestsellers-heading" className="font-display mt-4 text-[33px] leading-[1.02] sm:text-[48px]">
                   Best Sellers
                 </h2>
               </div>

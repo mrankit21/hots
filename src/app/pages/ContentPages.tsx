@@ -1,3 +1,4 @@
+import { BrandAnimation } from '../components/BrandAnimation'
 import { ChevronDown, Mail, MapPin, Phone, Plus } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
@@ -15,8 +16,9 @@ export function About() {
   return (
     <Container className="pt-8 sm:pt-12">
       <div className="max-w-3xl">
-        <p className="eyebrow text-accent">About HOTS</p>
-        <h1 className="font-display mt-4 text-balance text-[48px] leading-[0.95] sm:text-[72px]">
+        <BrandAnimation className="mb-6 max-w-[240px]" />
+      <p className="eyebrow text-accent">About HOTS</p>
+        <h1 className="font-display mt-4 text-balance text-[39px] leading-[0.95] sm:text-[59px]">
           Six yards of heritage, <em className="font-normal italic text-accent">made for today</em>
         </h1>
         <p className="mt-6 max-w-2xl text-[16px] leading-relaxed text-muted">{settings.storyText}</p>
@@ -50,7 +52,7 @@ export function About() {
           ['7-day', 'Easy returns'],
         ].map(([value, label]) => (
           <div key={label}>
-            <p className="font-display text-[44px] leading-none">{value}</p>
+            <p className="font-display text-[36px] leading-none">{value}</p>
             <p className="mt-2 text-[12.5px] text-muted">{label}</p>
           </div>
         ))}
@@ -84,7 +86,7 @@ export function Contact() {
   return (
     <Container className="pt-8 sm:pt-12">
       <p className="eyebrow text-accent">We are here to help</p>
-      <h1 className="font-display mt-3 text-[48px] leading-none sm:text-[64px]">Contact Us</h1>
+      <h1 className="font-display mt-3 text-[39px] leading-none sm:text-[52px]">Contact Us</h1>
       <div className="mt-10 grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
         <div>
           <p className="max-w-md text-[15px] leading-relaxed text-muted">
@@ -171,7 +173,7 @@ export function FAQ() {
     <Container className="pt-8 sm:pt-12">
       <div className="max-w-2xl">
         <p className="eyebrow text-accent">Good to know</p>
-        <h1 className="font-display mt-3 text-[48px] leading-none sm:text-[64px]">Frequently Asked Questions</h1>
+        <h1 className="font-display mt-3 text-[39px] leading-none sm:text-[52px]">Frequently Asked Questions</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-muted">
           Everything about weaves, delivery, returns and payments. Still unsure? Write to{' '}
           <a href={`mailto:${settings.contactEmail}`} className="text-fg underline underline-offset-4">
@@ -207,7 +209,7 @@ export function PolicyPage({ id }: { id: PolicyId }) {
     <Container className="pt-8 sm:pt-12">
       <div className="max-w-3xl">
         <p className="eyebrow text-accent">Policies · Updated {policy.updated}</p>
-        <h1 className="font-display mt-3 text-[46px] leading-none sm:text-[60px]">{policy.title}</h1>
+        <h1 className="font-display mt-3 text-[38px] leading-none sm:text-[49px]">{policy.title}</h1>
         <p className="mt-5 text-[15.5px] leading-relaxed text-muted">{policy.intro}</p>
       </div>
       <div className="mt-10 max-w-3xl">
@@ -239,7 +241,7 @@ export function SizeGuide() {
     <Container className="pt-8 sm:pt-12">
       <div className="max-w-2xl">
         <p className="eyebrow text-accent">Find your fit</p>
-        <h1 className="font-display mt-3 text-[46px] leading-none sm:text-[60px]">Size Guide</h1>
+        <h1 className="font-display mt-3 text-[38px] leading-none sm:text-[49px]">Size Guide</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-muted">Sarees are free size and drape to fit most body types. Lehengas and stitched blouses are sized below.</p>
       </div>
 

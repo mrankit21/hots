@@ -16,7 +16,7 @@ export interface CurrencyOption {
 
 export const brand = {
   name: 'HOTS',
-  fullName: 'House of Sarees',
+  fullName: 'House of the Sarees',
 
   /**
    * Logo image. Leave both `null` to use the typographic HOTS wordmark.

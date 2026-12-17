@@ -125,7 +125,7 @@ export function HeroSlide({ slide, active, leaving, playing, isMobile, reduced, 
           initial="out"
           animate={state}
           variants={textVariants(reduced, 0.7, 1.4, 30)}
-          className="font-display mt-5 max-w-[16ch] text-balance text-[44px] font-normal uppercase leading-[1.02] tracking-[0.07em] text-ivory [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] sm:mt-6 sm:max-w-[20ch] sm:text-[68px] lg:text-[96px]"
+          className="font-display mt-5 max-w-[16ch] text-balance text-[36px] font-normal uppercase leading-[1.02] tracking-[0.07em] text-ivory [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] sm:mt-6 sm:max-w-[20ch] sm:text-[56px] lg:text-[79px]"
         >
           {slide.title}
         </motion.h2>

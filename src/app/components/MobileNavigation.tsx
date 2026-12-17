@@ -85,8 +85,8 @@ export function MobileNavigation({ open, onClose }: { open: boolean; onClose: ()
                         to={l.to}
                         onClick={onClose}
                         className={cx(
-                          'group flex items-baseline gap-5 py-3.5 font-display uppercase tracking-[0.06em] transition-colors duration-500 sm:py-[18px]',
-                          'text-[30px] sm:text-[44px] lg:text-[52px]',
+                          'group flex items-baseline gap-5 py-3 font-display uppercase tracking-[0.06em] transition-colors duration-500 sm:py-3.5',
+                          'text-[19px] sm:text-[24px] lg:text-[28px]',
                           isActive(l.to) ? 'text-gold' : 'text-ivory hover:text-gold',
                         )}
                       >

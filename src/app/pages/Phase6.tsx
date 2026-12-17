@@ -24,7 +24,7 @@ export function ClientStories() {
       {stories.length > 0 && !settings.hiddenSections?.includes('stories') && (
         <section className="pt-20 sm:pt-28">
           <Container>
-            <h2 className="font-display text-[34px] sm:text-[48px]">From our customers</h2>
+            <h2 className="font-display text-[28px] sm:text-[39px]">From our customers</h2>
             <div className="mt-8 flex snap-x gap-4 overflow-x-auto pb-3">
               {stories.map((s) => (
                 <figure key={s.videoSrc} className="w-[70%] shrink-0 snap-start sm:w-[32%]">
@@ -45,13 +45,13 @@ export function Lookbook() {
   useSeo('Lookbook')
   return (
     <Container className="py-12">
-      <h1 className="font-display text-[44px]">Inside the collection</h1>
+      <h1 className="font-display text-[36px]">Inside the collection</h1>
       {chapters.length === 0 && <p className="mt-6 text-muted">The lookbook is coming soon. <Link to="/shop" className="underline">Shop all pieces</Link></p>}
       {chapters.map((ch) => (
         <section key={ch.title} className="mt-14 grid gap-6 md:grid-cols-2 md:items-center">
           <img src={ch.image} alt={ch.title} loading="lazy" className="aspect-[3/4] w-full object-cover" />
           <div>
-            <h2 className="font-display text-[34px]">{ch.title}</h2>
+            <h2 className="font-display text-[28px]">{ch.title}</h2>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">{ch.text}</p>
             {ch.link && <a href={ch.link} className="mt-5 inline-block underline underline-offset-4">Shop this chapter</a>}
           </div>
@@ -86,7 +86,7 @@ export function VideoCall() {
   const message = encodeURIComponent(`Hi, I requested a video call on ${f.date} at ${f.time} IST. Name: ${f.name}`)
   return (
     <Container className="max-w-xl py-12">
-      <h1 className="font-display text-[40px]">Shop with us on video</h1>
+      <h1 className="font-display text-[33px]">Shop with us on video</h1>
       {state === 'done' ? (
         <div className="mt-6" role="status">
           <p>Your request for {f.date} at {f.time} IST is saved. We will confirm it on WhatsApp.</p>

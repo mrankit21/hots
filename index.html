@@ -5,19 +5,36 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light" />
     <meta name="theme-color" content="#f7f3ec" />
-    <title>HOTS — House of Sarees | Premium Indian Ethnic Fashion</title>
+    <title>HOTS — House of the Sarees | Premium Indian Ethnic Fashion</title>
     <meta
       name="description"
-      content="HOTS — House of Sarees. Handwoven Kanjivaram, Banarasi, Chanderi and cotton sarees, plus bridal and festive lehengas. Made in small batches, made to be kept."
+      content="HOTS — House of the Sarees. Handwoven Kanjivaram, Banarasi, Chanderi and cotton sarees, plus bridal and festive lehengas. Made in small batches, made to be kept."
     />
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="HOTS — House of Sarees" />
-    <meta property="og:title" content="HOTS — House of Sarees | Premium Indian Ethnic Fashion" />
+    <meta property="og:site_name" content="HOTS — House of the Sarees" />
+    <meta property="og:title" content="HOTS — House of the Sarees | Premium Indian Ethnic Fashion" />
     <meta property="og:description" content="Handwoven sarees and lehengas from India’s finest weaving clusters." />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" href="/images/hots-emblem.png" />
   </head>
   <body>
     <div id="root"></div>
+    <div id="splash" aria-hidden="true" style="position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:#f7eee2;transition:opacity .5s">
+      <img id="splash-img" alt="" width="437" height="387" style="width:min(86vw,437px);height:auto" />
+    </div>
+    <script>
+      (function () {
+        var el = document.getElementById('splash'), seen = false
+        try { seen = sessionStorage.getItem('hots-splash'); sessionStorage.setItem('hots-splash', '1') } catch (e) {}
+        if (seen || location.pathname.indexOf('/admin') === 0) return el.remove()
+        var still = matchMedia('(prefers-reduced-motion: reduce)').matches
+        var custom = ''
+        try { custom = localStorage.getItem('hots-logo') || '' } catch (e) {}
+        document.getElementById('splash-img').src = custom || '/images/hots-logo' + (still ? '-still' : '') + '.webp'
+        function done() { el.style.opacity = 0; el.style.pointerEvents = 'none'; setTimeout(function () { el.remove() }, 500) }
+        el.onclick = done
+        setTimeout(done, still ? 800 : 2900)
+      })()
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

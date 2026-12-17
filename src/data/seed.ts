@@ -1,4 +1,4 @@
-// First-run catalogue for HOTS — House of Sarees. The Worker seeds D1 from
+// First-run catalogue for HOTS — House of the Sarees. The Worker seeds D1 from
 // this file when the database is empty. After that, the owner edits everything
 // from the admin dashboard.
 import type { Category, Coupon, Product, Review, Settings } from '../shared/types'
@@ -428,7 +428,7 @@ export const seedCoupons: Coupon[] = [
 
 export const seedSettings: Settings = {
   brandName: 'HOTS',
-  brandFullName: 'House of Sarees',
+  brandFullName: 'House of the Sarees',
   tagline: 'Premium Indian Ethnic Fashion',
   announcement: 'Complimentary shipping on orders above ₹2,999  ·  Use code WELCOME10 for 10% off your first order',
   heroEyebrow: 'The Wedding Edit · 2026',
@@ -446,6 +446,7 @@ export const seedSettings: Settings = {
   bannerTitle: 'The Celebration Edit',
   bannerText: 'Jewel-toned silks, airy organzas and heirloom Banarasis, curated for the season of lights, laughter and long evenings.',
   bannerImage: '',
+  logoImage: '',
   gallery: [],
   testimonials: [
     { name: 'Ananya Sharma', place: 'Bengaluru', text: 'Every saree feels like it was chosen with care. The Kanjivaram I ordered is now my most treasured piece.', rating: 5 },
@@ -461,6 +462,6 @@ export const seedSettings: Settings = {
   contactEmail: 'hello@houseofsarees.in',
   contactPhone: '+91 98765 43210',
   contactAddress: 'C-Scheme, Jaipur, Rajasthan 302001, India',
-  instagram: 'https://instagram.com/houseofsarees',
-  facebook: 'https://facebook.com/houseofsarees',
+  instagram: 'https://www.instagram.com/houseofthesarees',
+  facebook: '',
 }

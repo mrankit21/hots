@@ -228,7 +228,12 @@ export async function loadSettings(db: D1Database): Promise<Settings> {
   } catch {
     stored = {}
   }
-  return { ...seedSettings, ...stored }
+  // Databases seeded earlier still hold the old brand name and links.
+  const fixed = JSON.stringify({ ...seedSettings, ...stored })
+    .replace(/House of Sarees/g, 'House of the Sarees')
+    .replace(/https:\/\/(www\.)?instagram\.com\/houseofsarees\b\/?/g, 'https://www.instagram.com/houseofthesarees')
+    .replace(/https:\/\/(www\.)?facebook\.com\/houseofsarees\b\/?/g, '')
+  return JSON.parse(fixed) as Settings
 }
 
 export async function saveSettings(db: D1Database, settings: Settings) {

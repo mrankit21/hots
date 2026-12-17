@@ -87,7 +87,7 @@ export function Track() {
     <Container className="pt-8 sm:pt-12">
       <div className="mx-auto max-w-2xl">
         <p className="eyebrow text-accent">Order Tracking</p>
-        <h1 className="font-display mt-3 text-[44px] leading-none sm:text-[58px]">Track your order</h1>
+        <h1 className="font-display mt-3 text-[36px] leading-none sm:text-[48px]">Track your order</h1>
         <p className="mt-4 text-[14px] leading-relaxed text-muted">Enter your order ID (for example HOTS-XXXXXX) and the email address or phone number you used at checkout.</p>
 
         <form onSubmit={submit} className="mt-7 grid gap-4 rounded-card border border-line bg-surface p-6 sm:grid-cols-[1fr_1fr_auto] sm:items-end">

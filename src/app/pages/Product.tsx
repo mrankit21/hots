@@ -249,7 +249,7 @@ export function Product() {
         {/* Details */}
         <div className="lg:pt-2">
           <p className="eyebrow text-accent">{category?.name ?? product.fabric}</p>
-          <h1 className="font-display mt-3 text-balance text-[42px] leading-[0.98] sm:text-[54px]">{product.name}</h1>
+          <h1 className="font-display mt-3 text-balance text-[34px] leading-[0.98] sm:text-[44px]">{product.name}</h1>
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             {product.reviewCount ? (
@@ -444,7 +444,7 @@ export function Product() {
         <div className="grid gap-10 lg:grid-cols-[1fr_400px] lg:gap-16">
           <div>
             <p className="eyebrow text-accent">Patron Reviews</p>
-            <h2 className="font-display mt-3 text-[36px] leading-none sm:text-[44px]">
+            <h2 className="font-display mt-3 text-[30px] leading-none sm:text-[36px]">
               Reviews {product.reviewCount ? <span className="text-muted">({product.reviewCount})</span> : null}
             </h2>
             {reviewsLoading ? (
@@ -513,7 +513,7 @@ export function Product() {
             <div className="flex items-end justify-between gap-4">
               <div>
                 <p className="eyebrow text-accent">You may also love</p>
-                <h2 className="font-display mt-3 text-[36px] leading-none sm:text-[44px]">Complete the trousseau</h2>
+                <h2 className="font-display mt-3 text-[30px] leading-none sm:text-[36px]">Complete the trousseau</h2>
               </div>
               <Link to="/shop" className="hidden items-center gap-1.5 text-[13px] text-muted hover:text-fg sm:inline-flex">
                 <ArrowLeft className="size-4 rotate-180" /> Back to shop

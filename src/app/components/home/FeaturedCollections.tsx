@@ -24,7 +24,7 @@ function Tile({ category, index, large }: { category: Category; index: number; l
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />
           <div aria-hidden className="absolute inset-3 border border-white/0 transition-colors duration-700 group-hover:border-white/40 sm:inset-4" />
           <div className="absolute inset-x-0 bottom-0 p-4 sm:p-6">
-            <h3 className={cx('font-display text-ivory', large ? 'text-[34px] sm:text-[46px]' : 'text-[26px] sm:text-[32px]')}>{category.name}</h3>
+            <h3 className={cx('font-display text-ivory', large ? 'text-[28px] sm:text-[38px]' : 'text-[26px] sm:text-[32px]')}>{category.name}</h3>
             <p className="mt-1.5 line-clamp-1 font-serif text-[15px] italic text-ivory/80 sm:text-[17px]">{line}</p>
             <span className="mt-3 inline-flex items-center gap-3 text-[10.5px] font-medium uppercase tracking-[0.3em] text-ivory/90">
               Explore
@@ -49,7 +49,7 @@ export function FeaturedCollections({ categories }: { categories: Category[] }) 
         <Reveal>
           <div className="mx-auto max-w-2xl text-center">
             <p className="eyebrow text-bronze">The HOTS Collections</p>
-            <h2 id="collections-heading" className="font-display mt-4 text-balance text-[40px] leading-[1.02] sm:text-[58px]">
+            <h2 id="collections-heading" className="font-display mt-4 text-balance text-[33px] leading-[1.02] sm:text-[48px]">
               Drapes for every chapter
             </h2>
             <p className="mx-auto mt-4 max-w-md font-serif text-[19px] italic leading-snug text-muted sm:text-[21px]">From the first muhurat to the last festival lamp.</p>

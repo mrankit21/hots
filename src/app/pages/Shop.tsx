@@ -49,7 +49,7 @@ export function Shop() {
   const occasions = list('occasion')
 
   const activeCategory = categories.find((c) => c.slug === category)
-  useSeo(activeCategory ? `${activeCategory.name} — Shop` : q ? `Search: ${q}` : 'Shop All', activeCategory?.description ?? 'Explore handwoven sarees and lehengas from HOTS — House of Sarees.')
+  useSeo(activeCategory ? `${activeCategory.name} — Shop` : q ? `Search: ${q}` : 'Shop All', activeCategory?.description ?? 'Explore handwoven sarees and lehengas from HOTS — House of the Sarees.')
 
   function update(next: Record<string, string>) {
     const merged = new URLSearchParams(params)
@@ -250,7 +250,7 @@ export function Shop() {
         )}
         <div className="mt-3 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="font-display text-[44px] leading-none sm:text-[58px]">{title}</h1>
+            <h1 className="font-display text-[36px] leading-none sm:text-[48px]">{title}</h1>
             <p className="mt-2 text-[13px] text-muted">
               {filtered.length} {filtered.length === 1 ? 'piece' : 'pieces'}
             </p>

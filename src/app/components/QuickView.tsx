@@ -27,7 +27,7 @@ function QuickViewContent({ product, onClose }: { product: Product; onClose: () 
       </div>
       <div className="flex flex-col p-6 sm:p-8">
         <p className="eyebrow text-accent">{product.fabric || 'HOTS'}</p>
-        <h3 className="font-display mt-2 text-[36px] leading-[1]">{product.name}</h3>
+        <h3 className="font-display mt-2 text-[30px] leading-[1]">{product.name}</h3>
         {product.reviewCount ? (
           <div className="mt-3 flex items-center gap-2 text-[13px] text-muted">
             <Stars value={product.rating ?? 0} />

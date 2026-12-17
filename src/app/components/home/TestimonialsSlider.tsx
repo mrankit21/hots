@@ -82,7 +82,7 @@ export function TestimonialsSlider({ items }: { items: Testimonial[] }) {
                 }}
                 className="cursor-grab touch-pan-y active:cursor-grabbing"
               >
-                <blockquote className="font-display text-balance text-[27px] font-normal italic leading-[1.3] text-fg sm:text-[38px]">{t.text}</blockquote>
+                <blockquote className="font-display text-balance text-[27px] font-normal italic leading-[1.3] text-fg sm:text-[31px]">{t.text}</blockquote>
                 <figcaption className="mt-8">
                   <Stars value={t.rating} className="justify-center" />
                   <p className="mt-4 text-[12px] font-medium uppercase tracking-[0.26em] text-fg">{t.name}</p>

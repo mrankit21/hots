@@ -81,7 +81,7 @@ export function SignatureCampaign() {
           transition={{ duration: 1.3, ease: [0.22, 1, 0.36, 1] }}
         >
           <p className="text-[10.5px] font-medium uppercase tracking-[0.36em] text-ivory/85 sm:text-[11.5px]">{settings.bannerEyebrow}</p>
-          <h2 id="signature-heading" className="font-display mt-5 text-balance text-[46px] leading-[1] text-ivory [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] sm:text-[78px]">
+          <h2 id="signature-heading" className="font-display mt-5 text-balance text-[38px] leading-[1] text-ivory [text-shadow:0_2px_30px_rgb(0_0_0/0.35)] sm:text-[64px]">
             {settings.bannerTitle}
           </h2>
           <p className="mt-5 max-w-md font-serif text-[20px] italic leading-snug text-ivory/90 sm:text-[25px]">{settings.bannerText}</p>

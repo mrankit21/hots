@@ -5,9 +5,9 @@ import { Container, InstagramIcon, Reveal } from '../ui'
 function handleFrom(url: string): string {
   try {
     const name = new URL(url).pathname.split('/').filter(Boolean)[0]
-    return name ? `@${name}` : '@houseofsarees'
+    return name ? `@${name}` : '@houseofthesarees'
   } catch {
-    return '@houseofsarees'
+    return '@houseofthesarees'
   }
 }
 
@@ -23,7 +23,7 @@ export function InstagramGallery() {
         <Reveal>
           <div className="mx-auto max-w-xl text-center">
             <p className="eyebrow text-bronze">Follow our journey</p>
-            <h2 id="insta-heading" className="font-display mt-4 text-[38px] leading-[1.02] sm:text-[52px]">
+            <h2 id="insta-heading" className="font-display mt-4 text-[31px] leading-[1.02] sm:text-[43px]">
               <a href={link} target="_blank" rel="noreferrer" className="transition-colors hover:text-accent">
                 {handle}
               </a>

@@ -210,6 +210,7 @@ export interface Settings {
   bannerTitle: string
   bannerText: string
   bannerImage: string
+  logoImage: string
   gallery: string[]
   testimonials: Testimonial[]
   shippingFee: number

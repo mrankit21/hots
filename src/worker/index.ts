@@ -323,7 +323,7 @@ app.post('/api/orders', async (c) => {
     paymentMethod,
     razorpay:
       razorpayOrder && c.env.RAZORPAY_KEY_ID
-        ? { keyId: c.env.RAZORPAY_KEY_ID, orderId: razorpayOrder.id, amount: total * 100, currency: 'INR', name: 'HOTS — House of Sarees', description: `Order ${id}` }
+        ? { keyId: c.env.RAZORPAY_KEY_ID, orderId: razorpayOrder.id, amount: total * 100, currency: 'INR', name: 'HOTS — House of the Sarees', description: `Order ${id}` }
         : null,
   })
 })
@@ -886,6 +886,7 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'bannerTitle',
   'bannerText',
   'bannerImage',
+  'logoImage',
   'contactEmail',
   'contactPhone',
   'contactAddress',
@@ -910,7 +911,7 @@ app.put('/api/admin/settings', async (c) => {
   for (const key of SETTING_TEXT_KEYS) {
     if (key in body) {
       const value = str(body[key], key === 'storyText' || key === 'heroText' || key === 'bannerText' ? 3000 : 400)
-      if (key === 'heroImage' || key === 'storyImage' || key === 'bannerImage') {
+      if (key === 'heroImage' || key === 'storyImage' || key === 'bannerImage' || key === 'logoImage') {
         if (value && !(value.startsWith('/api/images/') || value.startsWith('/images/') || value.startsWith('https://'))) return c.json({ error: 'Banner images must be uploaded images or https links.' }, 400)
       }
       if (key === 'announcement' || key === 'brandName' || key === 'brandFullName') {

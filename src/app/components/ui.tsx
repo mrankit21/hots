@@ -84,7 +84,7 @@ export function SectionTitle({ eyebrow, title, action, className, align = 'left'
     <div className={cx('flex gap-6', align === 'center' ? 'flex-col items-center text-center' : 'items-end justify-between', className)}>
       <div>
         {eyebrow && <p className="eyebrow mb-3 text-accent">{eyebrow}</p>}
-        <h2 className="font-display text-balance text-[38px] leading-[1.02] sm:text-[48px]">{title}</h2>
+        <h2 className="font-display text-balance text-[31px] leading-[1.02] sm:text-[39px]">{title}</h2>
       </div>
       {action}
     </div>

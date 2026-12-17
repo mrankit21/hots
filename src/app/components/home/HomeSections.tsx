@@ -22,7 +22,7 @@ function Section({ title, link, children }: { title: string; link?: string; chil
     <section className="pt-20 sm:pt-28" aria-label={title}>
       <Container>
         <div className="flex items-end justify-between gap-4">
-          <h2 className="font-display text-[34px] leading-[1.05] sm:text-[48px]">{title}</h2>
+          <h2 className="font-display text-[28px] leading-[1.05] sm:text-[39px]">{title}</h2>
           {link && <Link to={link} className="shrink-0 py-2 text-[13px] underline underline-offset-4">View all</Link>}
         </div>
         <div className="mt-8">{children}</div>
@@ -141,7 +141,7 @@ export function HomeFaq() {
         </details>
       ))}
       <p className="mt-8 max-w-2xl text-[13.5px] leading-relaxed text-muted">
-        HOTS, House of Sarees, brings together sarees and lehengas for weddings, festivals and everyday occasions. Browse by weave, ceremony or budget, or pick a ready-to-ship piece.
+        HOTS, House of the Sarees, brings together sarees and lehengas for weddings, festivals and everyday occasions. Browse by weave, ceremony or budget, or pick a ready-to-ship piece.
       </p>
     </Section>
   )

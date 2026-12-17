@@ -1,3 +1,4 @@
+import { LogoUploader } from './LogoUploader'
 import { ImageIcon, Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
@@ -100,6 +101,7 @@ export function AdminContent() {
       </div>
 
       <AdminCard title="Brand & announcement">
+        <div className="mb-4"><LogoUploader value={draft.logoImage} onChange={(url) => set('logoImage', url)} /></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Short brand name (logo)">
             <input className={adminInput} value={draft.brandName} onChange={setText('brandName')} />

@@ -11,6 +11,8 @@ const stats: [string, string][] = [
 ]
 
 /** Dark, editorial brand story. Copy is edited in Admin → Website content. */
+import { BrandAnimation } from '../BrandAnimation'
+
 export function BrandStory() {
   const { settings } = useStore()
   const image = settings.storyImage || storyFallbackImage
@@ -29,8 +31,9 @@ export function BrandStory() {
           </Reveal>
 
           <Reveal delay={0.1} className="lg:pr-6">
-            <p className="eyebrow text-gold">{settings.storyEyebrow}</p>
-            <h2 id="story-heading" className="font-display mt-5 text-balance text-[42px] leading-[1.02] sm:text-[60px]">
+            <BrandAnimation className="mb-6 max-w-[220px]" />
+          <p className="eyebrow text-gold">{settings.storyEyebrow}</p>
+            <h2 id="story-heading" className="font-display mt-5 text-balance text-[34px] leading-[1.02] sm:text-[49px]">
               {settings.storyTitle}
             </h2>
             <p className="mt-6 max-w-xl text-pretty font-serif text-[20px] leading-[1.6] text-ivory/75 sm:text-[22px]">{settings.storyText}</p>
@@ -39,7 +42,7 @@ export function BrandStory() {
               {stats.map(([value, label]) => (
                 <div key={label}>
                   <dt className="sr-only">{label}</dt>
-                  <dd className="font-display text-[36px] leading-none text-champagne sm:text-[44px]">{value}</dd>
+                  <dd className="font-display text-[30px] leading-none text-champagne sm:text-[36px]">{value}</dd>
                   <p className="mt-2 text-[11.5px] tracking-wide text-ivory/55" aria-hidden>
                     {label}
                   </p>

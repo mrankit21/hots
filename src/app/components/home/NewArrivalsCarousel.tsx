@@ -50,7 +50,7 @@ export function NewArrivalsCarousel({ products }: { products: Product[] }) {
           <div className="flex items-end justify-between gap-6">
             <div>
               <p className="eyebrow mb-3 text-bronze">Fresh off the loom</p>
-              <h2 id="arrivals-heading" className="font-display text-[38px] leading-[1.02] sm:text-[52px]">
+              <h2 id="arrivals-heading" className="font-display text-[31px] leading-[1.02] sm:text-[43px]">
                 New Arrivals
               </h2>
             </div>

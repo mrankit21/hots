@@ -65,7 +65,7 @@ export function ProductPlaceholder({ color = '#a67c3d', name, view = 0, classNam
           HOTS
         </text>
         <text x="150" y="215" fontFamily="Inter, sans-serif" fontSize="7.5" letterSpacing="4" fillOpacity="0.85">
-          HOUSE OF SAREES
+          HOUSE OF THE SAREES
         </text>
         <rect x="104" y="228" width="92" height="1" fill="#f2dcb0" fillOpacity="0.7" />
         <text x="150" y="248" fontFamily="Inter, sans-serif" fontSize="7.5" letterSpacing="1.6" fillOpacity="0.82">
@@ -139,7 +139,7 @@ export function EditorialPlaceholder({ title, note, tone = 'ivory', className, c
             HOTS
           </text>
           <text x="400" y="358" fontFamily="Inter, sans-serif" fontSize="11" letterSpacing="9" fillOpacity="0.75">
-            HOUSE OF SAREES
+            HOUSE OF THE SAREES
           </text>
           {title && (
             <text x="400" y="404" fontFamily="'Cormorant Garamond', Georgia, serif" fontStyle="italic" fontSize="26" fillOpacity="0.85">

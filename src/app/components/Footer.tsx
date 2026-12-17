@@ -9,7 +9,7 @@ import { api } from '../lib/api'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/format'
 import { useStore } from '../lib/store'
-import { Logo } from './Logo'
+import { BrandAnimation } from './BrandAnimation'
 import { LogoClosing } from './home/LogoClosing'
 import { PaymentIcons } from './PaymentIcons'
 import { Container, FacebookIcon, InstagramIcon } from './ui'
@@ -96,7 +96,7 @@ export function Footer() {
       <Container className="py-16 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.25fr_1.6fr]">
           <div className="max-w-md">
-            <Logo onDark className="items-start text-ivory" />
+            <Link to="/" aria-label="House of the Sarees — home" className="block w-44 sm:w-52"><BrandAnimation /></Link>
             <p className="mt-5 text-[14px] leading-relaxed text-ivory/65">
               Handwoven sarees and lehengas from India’s finest weaving clusters. Made in small batches, finished by hand, and made to be kept.
             </p>
@@ -234,7 +234,7 @@ export function NewsletterBand() {
       <Container className="py-20 sm:py-28">
         <div className="mx-auto max-w-2xl text-center">
           <p className="eyebrow text-gold">The HOTS Circle</p>
-          <h2 id="newsletter-heading" className="font-display mt-5 text-balance text-[42px] leading-[1.02] sm:text-[62px]">
+          <h2 id="newsletter-heading" className="font-display mt-5 text-balance text-[34px] leading-[1.02] sm:text-[51px]">
             Be first to see each new weave
           </h2>
           <p className="mx-auto mt-5 max-w-md font-serif text-[20px] italic leading-snug text-ivory/70 sm:text-[22px]">

@@ -149,7 +149,7 @@ export function Checkout() {
   return (
     <Container className="pt-8 sm:pt-12">
       <p className="eyebrow text-accent">Secure Checkout</p>
-      <h1 className="font-display mt-3 text-[44px] leading-none sm:text-[58px]">Checkout</h1>
+      <h1 className="font-display mt-3 text-[36px] leading-none sm:text-[48px]">Checkout</h1>
 
       <form onSubmit={submit} className="mt-8 grid gap-10 lg:grid-cols-[1fr_420px] lg:gap-16" noValidate>
         <div className="flex flex-col gap-10">
@@ -292,7 +292,7 @@ export function OrderConfirmed() {
           <Check className="size-7" strokeWidth={1.6} />
         </span>
         <p className="eyebrow mt-7 text-accent">{state?.pendingPayment ? 'Payment pending' : 'Order confirmed'}</p>
-        <h1 className="font-display mt-3 text-balance text-[46px] leading-[0.98] sm:text-[58px]">{state?.pendingPayment ? 'Your order is reserved' : 'Thank you for choosing HOTS'}</h1>
+        <h1 className="font-display mt-3 text-balance text-[38px] leading-[0.98] sm:text-[48px]">{state?.pendingPayment ? 'Your order is reserved' : 'Thank you for choosing HOTS'}</h1>
         <p className="mt-4 text-[15px] leading-relaxed text-muted">
           {state?.pendingPayment
             ? 'We have saved your order, but the online payment was not completed. Our team will reach out, or you can contact us to pay and confirm.'

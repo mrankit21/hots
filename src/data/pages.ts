@@ -15,7 +15,7 @@ export const policies: Record<PolicyId, { title: string; updated: string; intro:
   'shipping-policy': {
     title: 'Shipping Policy',
     updated: 'January 2026',
-    intro: 'This policy explains how HOTS — House of Sarees dispatches and delivers your orders within India.',
+    intro: 'This policy explains how HOTS — House of the Sarees dispatches and delivers your orders within India.',
     sections: [
       { heading: 'Dispatch timelines', body: ['Orders are carefully checked, packed and dispatched within 2 working days of confirmation.', 'Hand-embroidered and customised pieces may take up to 5 working days to dispatch; we will inform you by email or phone if this applies to your order.'] },
       { heading: 'Delivery timeline', body: ['Standard delivery takes 3–7 working days after dispatch, depending on your PIN code.', 'Remote or non-serviceable PIN codes may take longer. Use the PIN code checker on the product page or the Track Your Order page for updates.'] },
@@ -38,7 +38,7 @@ export const policies: Record<PolicyId, { title: string; updated: string; intro:
   privacy: {
     title: 'Privacy Policy',
     updated: 'January 2026',
-    intro: 'This policy explains what information HOTS — House of Sarees collects, how we use it and the choices you have.',
+    intro: 'This policy explains what information HOTS — House of the Sarees collects, how we use it and the choices you have.',
     sections: [
       { heading: 'Information we collect', body: ['Contact and delivery details you provide at checkout or in your account: name, email address, phone number and postal address.', 'Order details, including the pieces you buy, sizes, colours and payment method.', 'Wishlist, reviews and profile details you choose to save.', 'Basic technical information needed to keep the website secure and working.'] },
       { heading: 'How we use your information', body: ['To process orders, deliver your pieces, handle returns and provide customer support.', 'To send order updates and, if you subscribe, occasional newsletters. You can unsubscribe at any time.', 'To improve our collections and website experience.'] },
@@ -50,13 +50,13 @@ export const policies: Record<PolicyId, { title: string; updated: string; intro:
   terms: {
     title: 'Terms & Conditions',
     updated: 'January 2026',
-    intro: 'By using the HOTS — House of Sarees website and placing an order, you agree to these terms.',
+    intro: 'By using the HOTS — House of the Sarees website and placing an order, you agree to these terms.',
     sections: [
       { heading: 'Products and colour', body: ['We describe every piece as accurately as possible. Handwoven fabrics may have slight irregularities in weave, colour and finish, which are natural characteristics of handloom craft.', 'Product photographs are indicative; colours may appear slightly different depending on your screen.'] },
       { heading: 'Pricing', body: ['All prices are listed in Indian Rupees (INR) and include applicable taxes unless stated otherwise.', 'We reserve the right to correct pricing errors and to update prices and offers at any time before an order is confirmed.'] },
       { heading: 'Orders and payment', body: ['Placing an order is an offer to purchase. An order is confirmed once we accept it and send a confirmation.', 'We may cancel an order if the piece is unavailable, if the payment is not authorised, or if we suspect misuse.', 'Cash on Delivery and online payments through Razorpay are available as shown at checkout.'] },
       { heading: 'Shipping, returns and exchanges', body: ['Shipping, returns and exchanges are governed by our Shipping Policy and Return & Refund Policy, which form part of these terms.'] },
-      { heading: 'Intellectual property', body: ['All content on this website, including text, images, logos and designs, belongs to HOTS — House of Sarees and may not be reproduced without permission.'] },
+      { heading: 'Intellectual property', body: ['All content on this website, including text, images, logos and designs, belongs to HOTS — House of the Sarees and may not be reproduced without permission.'] },
       { heading: 'Governing law', body: ['These terms are governed by the laws of India. Disputes are subject to the jurisdiction of the courts in Jaipur, Rajasthan.'] },
     ],
   },

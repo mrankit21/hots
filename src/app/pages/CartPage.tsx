@@ -22,7 +22,7 @@ export function CartPage() {
   return (
     <Container className="pt-8 sm:pt-12">
       <p className="eyebrow text-accent">Almost yours</p>
-      <h1 className="font-display mt-3 text-[44px] leading-none sm:text-[58px]">
+      <h1 className="font-display mt-3 text-[36px] leading-none sm:text-[48px]">
         Your Bag <span className="text-[26px] text-faint">{cart.count > 0 && cart.count}</span>
       </h1>
 

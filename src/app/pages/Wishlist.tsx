@@ -16,7 +16,7 @@ export function Wishlist() {
   return (
     <Container className="pt-8 sm:pt-12">
       <p className="eyebrow text-accent">Saved for later</p>
-      <h1 className="font-display mt-3 text-[44px] leading-none sm:text-[58px]">
+      <h1 className="font-display mt-3 text-[36px] leading-none sm:text-[48px]">
         Your Wishlist <span className="text-[26px] text-faint">{saved.length > 0 && saved.length}</span>
       </h1>
       <p className="mt-4 max-w-xl text-[13.5px] leading-relaxed text-muted">Your wishlist is saved on this device.</p>
