@@ -1,0 +1,244 @@
+// Shared types between the storefront and the Worker API.
+
+export interface ProductColor {
+  name: string
+  hex: string
+}
+
+export interface Product {
+  id: string
+  slug: string
+  name: string
+  description: string
+  fabric: string
+  /** Weave or style, e.g. Banarasi, Patola, Pre-draped. */
+  weave: string
+  readyToShip: boolean
+  care: string
+  price: number
+  compareAt?: number | null
+  category: string
+  collections: string[]
+  occasions: string[]
+  colors: ProductColor[]
+  sizes: string[]
+  images: string[]
+  stock: number
+  badge?: string | null
+  featured: boolean
+  isNew: boolean
+  bestseller: boolean
+  createdAt: number
+  rating?: number
+  reviewCount?: number
+}
+
+export type CategoryKind = 'category' | 'collection'
+
+export const WEAVES = ['Banarasi', 'Kanjeevaram', 'Patola', 'Tussar', 'Bandhani', 'Chanderi', 'Linen', 'Organza', 'Pre-draped', 'Ready blouse']
+
+export interface Category {
+  id: string
+  slug: string
+  name: string
+  description: string
+  image: string
+  kind: CategoryKind
+  sort: number
+}
+
+export type ReviewStatus = 'pending' | 'approved'
+
+export interface Review {
+  id: string
+  productSlug: string
+  userSub?: string | null
+  name: string
+  rating: number
+  title: string
+  body: string
+  status: ReviewStatus
+  createdAt: number
+  productName?: string
+}
+
+export type CouponType = 'percent' | 'fixed'
+
+export interface Coupon {
+  code: string
+  type: CouponType
+  value: number
+  minSubtotal: number
+  active: boolean
+  expiresAt?: number | null
+  used?: number
+  description?: string
+}
+
+export interface OrderItem {
+  slug: string
+  name: string
+  image: string
+  price: number
+  color?: string
+  size?: string
+  qty: number
+}
+
+export type OrderStatus = 'placed' | 'confirmed' | 'packed' | 'shipped' | 'delivered' | 'cancelled'
+
+export interface OrderAddress {
+  name: string
+  phone: string
+  line1: string
+  line2: string
+  city: string
+  state: string
+  pincode: string
+}
+
+export interface OrderEvent {
+  status: OrderStatus
+  at: number
+}
+
+export interface Order {
+  id: string
+  userSub?: string | null
+  email: string
+  phone: string
+  name: string
+  address: OrderAddress
+  items: OrderItem[]
+  subtotal: number
+  discount: number
+  shipping: number
+  total: number
+  couponCode?: string | null
+  paymentMethod: 'cod' | 'razorpay'
+  paymentStatus: 'cod' | 'pending' | 'paid' | 'failed'
+  status: OrderStatus
+  history: OrderEvent[]
+  createdAt: number
+  updatedAt: number
+}
+
+export interface Address {
+  id: string
+  label: string
+  name: string
+  phone: string
+  line1: string
+  line2: string
+  city: string
+  state: string
+  pincode: string
+  isDefault: boolean
+}
+
+export interface Profile {
+  sub: string
+  name: string
+  email: string
+  phone: string
+  createdAt: number
+}
+
+export interface Testimonial {
+  name: string
+  place: string
+  text: string
+  rating: number
+}
+
+export interface HeroSlideContent {
+  label: string
+  title: string
+  tagline: string
+  ctaText: string
+  ctaLink: string
+  videoSrc: string
+  mobileVideoSrc?: string
+  poster: string
+  mobilePoster?: string
+}
+
+export interface LookChapter { title: string; text: string; image: string; link: string }
+export interface ClientStory { name: string; quote: string; videoSrc: string; poster: string; consent: boolean }
+export const SLOTS = ['11:00', '12:00', '13:00', '15:00', '16:00', '17:00']
+export interface Appointment { id: string; name: string; phone: string; date: string; time: string; note: string; status: 'new' | 'confirmed' | 'cancelled' }
+
+export const HOME_SECTIONS = [
+  { id: 'stories', label: 'Client video stories' },
+  { id: 'festive', label: 'Festive edit' },
+  { id: 'budget', label: 'Wedding guest budget edit' },
+  { id: 'sarees', label: 'Saree edit' },
+  { id: 'ceremonies', label: 'For every ceremony' },
+  { id: 'ready', label: 'Ready to ship' },
+  { id: 'weaves', label: 'Shop by weave' },
+  { id: 'faq', label: 'FAQ and about text' },
+] as const
+export type HomeSectionId = (typeof HOME_SECTIONS)[number]['id']
+
+export interface ReturnRequest { id: string; orderId: string; type: string; reason: string; status: string }
+
+export interface Settings {
+  gaId?: string
+  metaPixelId?: string
+  lookbook?: LookChapter[]
+  stories?: ClientStory[]
+  storyPhotos?: string[]
+  /** Homepage sections switched off in Admin. */
+  hiddenSections?: HomeSectionId[]
+  whatsappNumber: string
+  /** Empty = use the defaults in src/config/heroSlides.ts. */
+  heroSlides: HeroSlideContent[]
+  brandName: string
+  brandFullName: string
+  tagline: string
+  announcement: string
+  heroEyebrow: string
+  heroTitle: string
+  heroTitleAccent: string
+  heroText: string
+  heroImage: string
+  storyEyebrow: string
+  storyTitle: string
+  storyText: string
+  storyImage: string
+  bannerEyebrow: string
+  bannerTitle: string
+  bannerText: string
+  bannerImage: string
+  gallery: string[]
+  testimonials: Testimonial[]
+  shippingFee: number
+  freeShippingAt: number
+  codEnabled: boolean
+  razorpayEnabled: boolean
+  contactEmail: string
+  contactPhone: string
+  contactAddress: string
+  instagram: string
+  facebook: string
+}
+
+export interface StoreData {
+  settings: Settings
+  categories: Category[]
+  products: Product[]
+}
+
+export interface AdminStats {
+  revenue: number
+  orders: number
+  customers: number
+  products: number
+  pendingOrders: number
+  lowStock: { slug: string; name: string; stock: number }[]
+  recentOrders: Order[]
+  salesByDay: { day: string; revenue: number; orders: number }[]
+  topProducts: { slug: string; name: string; qty: number; revenue: number }[]
+}
+
+export const ORDER_STATUSES: OrderStatus[] = ['placed', 'confirmed', 'packed', 'shipped', 'delivered', 'cancelled']

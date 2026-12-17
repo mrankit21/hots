@@ -1,0 +1,164 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/cormorant-garamond/400.css';
+@import '@fontsource/cormorant-garamond/500.css';
+@import '@fontsource/cormorant-garamond/600.css';
+@import '@fontsource/cormorant-garamond/400-italic.css';
+@import '@fontsource/cormorant-garamond/500-italic.css';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-serif: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+
+  --color-bg: #f7f3ec;
+  --color-surface: #fffdf8;
+  --color-surface-2: #efe7d9;
+  --color-line: #e6dccb;
+  --color-line-strong: #cdbfa8;
+  --color-fg: #1b1712;
+  --color-muted: #6c6153;
+  --color-faint: #988c79;
+  --color-accent: #a67c3d;
+  --color-accent-soft: #f2e7d3;
+  --color-ink: #15110d;
+  --color-ivory: #f7f3ec;
+  --color-gold: #c2a36b;
+  --color-espresso: #1f150e;
+  --color-bronze: #8c6a43;
+  --color-champagne: #e6d5b6;
+
+  --radius-control: 10px;
+  --radius-card: 16px;
+  --radius-image: 18px;
+  --radius-dialog: 18px;
+
+  --shadow-soft: 0 1px 2px rgb(27 23 18 / 0.05), 0 14px 40px -18px rgb(27 23 18 / 0.22);
+  --shadow-drawer: 0 0 0 1px rgb(27 23 18 / 0.05), -24px 0 60px -24px rgb(27 23 18 / 0.32);
+
+  --animate-marquee: marquee 38s linear infinite;
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    corner-shape: squircle;
+    border-color: var(--color-line);
+  }
+  .round,
+  .round::before,
+  .round::after {
+    corner-shape: round;
+  }
+  html {
+    background: var(--color-bg);
+    color-scheme: light;
+    overscroll-behavior-y: none;
+    scroll-behavior: smooth;
+  }
+  body {
+    background: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    letter-spacing: -0.005em;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    overflow-x: clip;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+  }
+  img {
+    user-select: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 0.95;
+}
+
+@utility eyebrow {
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility text-pretty {
+  text-wrap: pretty;
+}
+
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+/* Product imagery sits on a warm beige that matches the placeholders. */
+@utility image-frame {
+  background: #ece4d6;
+  overflow: hidden;
+}
+
+/* Hero slide progress line — driven by the slider, paused on hover/focus. */
+@keyframes hots-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* Slow champagne-gold sheen — used on the closing HOTS wordmark. */
+@keyframes hots-sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+@utility text-sheen {
+  background-image: linear-gradient(100deg, #8c6a43 0%, #e6d5b6 28%, #c2a36b 50%, #e6d5b6 72%, #8c6a43 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: hots-sheen 11s linear infinite;
+}

@@ -1,0 +1,10 @@
+# Copy to .dev.vars for local development. Never commit .dev.vars.
+ADMIN_PASSWORD=
+
+# Optional: enable Razorpay online payments (set these in Sites -> Secrets too)
+# RAZORPAY_KEY_ID=
+# RAZORPAY_KEY_SECRET=
+# RAZORPAY_WEBHOOK_SECRET=
+
+# Admin password for /admin. Use a long, unique one in production.
+# ADMIN_PASSWORD=

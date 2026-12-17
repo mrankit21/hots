@@ -1,0 +1,22 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "store",
+  "main": "src/worker/index.ts",
+  "compatibility_date": "2026-09-29",
+  "assets": {
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "house-of-the-sarees",
+      "database_id": "00000000-0000-0000-0000-000000000000"
+    }
+  ],
+  // Turn on after creating the bucket (needed for video upload):
+  // "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "hots-media" }],
+  "triggers": { "crons": ["*/10 * * * *"] },
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,112 @@
+import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router'
+
+import { SLOTS } from '../../shared/types'
+import { api } from '../lib/api'
+import { errorMessage } from '../lib/format'
+import { useSeo } from '../lib/seo'
+import { useStore } from '../lib/store'
+import { Button, Container } from '../components/ui'
+
+const input = 'h-12 w-full border border-line bg-transparent px-4 text-[16px]'
+
+export function ClientStories() {
+  const { settings } = useStore()
+  const stories = settings.stories ?? []
+  const photos = settings.storyPhotos ?? []
+  return (
+    <>
+      {photos.length > 0 && (
+        <Container className="grid grid-cols-2 gap-3 pt-6 lg:grid-cols-4">
+          {photos.map((src) => <img key={src} src={src} alt="Inside our store" loading="lazy" className="aspect-square w-full object-cover" />)}
+        </Container>
+      )}
+      {stories.length > 0 && !settings.hiddenSections?.includes('stories') && (
+        <section className="pt-20 sm:pt-28">
+          <Container>
+            <h2 className="font-display text-[34px] sm:text-[48px]">From our customers</h2>
+            <div className="mt-8 flex snap-x gap-4 overflow-x-auto pb-3">
+              {stories.map((s) => (
+                <figure key={s.videoSrc} className="w-[70%] shrink-0 snap-start sm:w-[32%]">
+                  <video src={s.videoSrc} poster={s.poster || undefined} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />
+                  <figcaption className="mt-3 text-[14px]">{s.quote && <p>{s.quote}</p>}<p className="text-muted">{s.name}</p></figcaption>
+                </figure>
+              ))}
+            </div>
+          </Container>
+        </section>
+      )}
+    </>
+  )
+}
+
+export function Lookbook() {
+  const chapters = useStore().settings.lookbook ?? []
+  useSeo('Lookbook')
+  return (
+    <Container className="py-12">
+      <h1 className="font-display text-[44px]">Inside the collection</h1>
+      {chapters.length === 0 && <p className="mt-6 text-muted">The lookbook is coming soon. <Link to="/shop" className="underline">Shop all pieces</Link></p>}
+      {chapters.map((ch) => (
+        <section key={ch.title} className="mt-14 grid gap-6 md:grid-cols-2 md:items-center">
+          <img src={ch.image} alt={ch.title} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+          <div>
+            <h2 className="font-display text-[34px]">{ch.title}</h2>
+            <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">{ch.text}</p>
+            {ch.link && <a href={ch.link} className="mt-5 inline-block underline underline-offset-4">Shop this chapter</a>}
+          </div>
+        </section>
+      ))}
+    </Container>
+  )
+}
+
+export function VideoCall() {
+  const { settings } = useStore()
+  const [f, setF] = useState({ name: '', phone: '', date: '', time: SLOTS[0], note: '' })
+  const [state, setState] = useState<'idle' | 'busy' | 'done'>('idle')
+  const [error, setError] = useState('')
+  useSeo('Book a video shopping call')
+  const day = (n: number) => new Date(Date.now() + 19_800_000 + n * 86_400_000).toISOString().slice(0, 10)
+  const field = (k: keyof typeof f) => ({ value: f[k], className: input, onChange: (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value }) })
+
+  async function submit(e: FormEvent) {
+    e.preventDefault()
+    setState('busy')
+    setError('')
+    try {
+      await api('/api/appointments', { method: 'POST', json: f })
+      setState('done')
+    } catch (err) {
+      setError(errorMessage(err))
+      setState('idle')
+    }
+  }
+
+  const message = encodeURIComponent(`Hi, I requested a video call on ${f.date} at ${f.time} IST. Name: ${f.name}`)
+  return (
+    <Container className="max-w-xl py-12">
+      <h1 className="font-display text-[40px]">Shop with us on video</h1>
+      {state === 'done' ? (
+        <div className="mt-6" role="status">
+          <p>Your request for {f.date} at {f.time} IST is saved. We will confirm it on WhatsApp.</p>
+          {settings.whatsappNumber && (
+            <a href={`https://wa.me/${settings.whatsappNumber}?text=${message}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center bg-fg px-6 text-ivory">
+              Send us this on WhatsApp
+            </a>
+          )}
+        </div>
+      ) : (
+        <form onSubmit={submit} className="mt-6 grid gap-3">
+          <input {...field('name')} required placeholder="Your name" aria-label="Your name" />
+          <input {...field('phone')} required type="tel" placeholder="WhatsApp number" aria-label="WhatsApp number" />
+          <input {...field('date')} required type="date" min={day(1)} max={day(30)} aria-label="Date" />
+          <select {...field('time')} aria-label="Time in IST">{SLOTS.map((s) => <option key={s} value={s}>{s} IST</option>)}</select>
+          <input {...field('note')} placeholder="What would you like to see? (optional)" aria-label="Note" />
+          {error && <p role="alert" className="text-[13px] text-[#a03325]">{error}</p>}
+          <Button type="submit" loading={state === 'busy'}>Request video call</Button>
+        </form>
+      )}
+    </Container>
+  )
+}
