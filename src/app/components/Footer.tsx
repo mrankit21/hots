@@ -96,7 +96,7 @@ export function Footer() {
       <Container className="py-16 sm:py-20">
         <div className="grid gap-12 lg:grid-cols-[1.25fr_1.6fr]">
           <div className="max-w-md">
-            <Link to="/" aria-label="House of the Sarees — home" className="block w-44 sm:w-52"><BrandAnimation /></Link>
+            <Link to="/" aria-label="House of the Sarees — home" className="block w-44 sm:w-52"><BrandAnimation place="logoFooter" /></Link>
             <p className="mt-5 text-[14px] leading-relaxed text-ivory/65">
               Handwoven sarees and lehengas from India’s finest weaving clusters. Made in small batches, finished by hand, and made to be kept.
             </p>

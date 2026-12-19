@@ -19,6 +19,9 @@ export function LogoClosing() {
 
   return (
     <section ref={ref} aria-label={`${name} — ${fullName}`} className="relative overflow-hidden bg-ink px-4 pb-14 pt-16 text-center sm:pb-20 sm:pt-24">
+      {settings.closingVideo && !reduced && (
+        <video key={settings.closingVideo} aria-hidden src={settings.closingVideo} autoPlay muted loop playsInline preload="none" className="pointer-events-none absolute inset-0 size-full object-cover" style={{ opacity: Number(settings.closingOpacity || 35) / 100 }} />
+      )}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-1/2 h-[70%] -translate-y-1/2 bg-[radial-gradient(ellipse_at_center,rgb(194_163_107/0.16),transparent_65%)]" />
 
       <div className="relative mx-auto flex max-w-[1480px] flex-col items-center">

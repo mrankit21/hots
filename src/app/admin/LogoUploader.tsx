@@ -11,14 +11,14 @@ export function LogoUploader({ value, onChange }: { value: string; onChange: (ur
     const file = e.target.files?.[0]
     e.target.value = ''
     if (!file) return
-    if (file.size > 1_400_000) return setStatus('Logo 1.4 MB se chhota hona chahiye.')
+    if (file.size > 1_400_000) return setStatus('The logo must be smaller than 1.4 MB.')
     setStatus('Uploading…')
     const reader = new FileReader()
     reader.onload = async () => {
       try {
         const res = await api<{ url: string }>('/api/admin/images', { method: 'POST', json: { data: reader.result } })
         onChange(res.url)
-        setStatus('Upload ho gaya. Ab Save dabao.')
+        setStatus('Uploaded. Click Save changes.')
       } catch (err) {
         setStatus(errorMessage(err))
       }
@@ -29,11 +29,11 @@ export function LogoUploader({ value, onChange }: { value: string; onChange: (ur
   return (
     <div className="mt-4 flex flex-col items-start gap-3 text-[13px]">
       <p className="font-medium">Website logo (PNG, WebP, GIF, JPG · max 1.4 MB)</p>
-      <img src={value || '/images/hots-logo-still.webp'} alt="Current logo" className="max-h-32 w-auto rounded-control border border-current/15" />
+      {value ? <img src={value} alt="Current logo" className="max-h-32 w-auto rounded-control border border-current/15" /> : <p className="text-muted">No logo uploaded.</p>}
       <input type="file" accept="image/png,image/webp,image/gif,image/jpeg" onChange={pick} />
       {value && (
-        <button type="button" onClick={() => { onChange(''); setStatus('Default logo chuna. Ab Save dabao.') }} className="underline underline-offset-4">
-          Default logo wapas lagao
+        <button type="button" onClick={() => { onChange(''); setStatus('Logo deleted. Click Save changes.') }} className="underline underline-offset-4">
+          Delete uploaded logo
         </button>
       )}
       {status && <p className="text-muted">{status}</p>}

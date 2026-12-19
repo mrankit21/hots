@@ -31,7 +31,7 @@ export function BrandStory() {
           </Reveal>
 
           <Reveal delay={0.1} className="lg:pr-6">
-            <BrandAnimation className="mb-6 max-w-[220px]" />
+            <BrandAnimation place="logoStory" className="mb-6 max-w-[220px]" />
           <p className="eyebrow text-gold">{settings.storyEyebrow}</p>
             <h2 id="story-heading" className="font-display mt-5 text-balance text-[34px] leading-[1.02] sm:text-[49px]">
               {settings.storyTitle}

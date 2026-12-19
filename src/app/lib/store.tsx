@@ -40,12 +40,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     try {
       const next = await api<StoreData>('/api/store')
       setData(next)
-      // The loading screen runs before React, so remember the logo for the next visit.
-      try {
-        localStorage.setItem('hots-logo', next.settings.logoImage || '')
-      } catch {
-        /* storage blocked: the default logo is used */
-      }
       setError('')
     } catch (err) {
       setError(errorMessage(err))

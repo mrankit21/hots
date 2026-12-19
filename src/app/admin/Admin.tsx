@@ -169,7 +169,7 @@ function LaunchCheck() {
   if (!pending.length) return null
   return (
     <div className="mb-6 rounded-control border border-current/15 px-4 py-3 text-[13.5px]">
-      <p className="font-medium">Launch se pehle {pending.length} kaam baaki</p>
+      <p className="font-medium">{pending.length} tasks left before launch</p>
       <ul className="mt-2 list-disc pl-5 text-muted">
         {pending.map((c) => <li key={c.label}>{c.label} ({c.hint})</li>)}
       </ul>

@@ -211,6 +211,12 @@ export interface Settings {
   bannerText: string
   bannerImage: string
   logoImage: string
+  logoHeader: string
+  logoFooter: string
+  logoStory: string
+  logoAbout: string
+  closingVideo: string
+  closingOpacity: string
   gallery: string[]
   testimonials: Testimonial[]
   shippingFee: number

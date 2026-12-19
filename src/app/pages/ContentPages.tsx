@@ -16,7 +16,7 @@ export function About() {
   return (
     <Container className="pt-8 sm:pt-12">
       <div className="max-w-3xl">
-        <BrandAnimation className="mb-6 max-w-[240px]" />
+        <BrandAnimation place="logoAbout" className="mb-6 max-w-[240px]" />
       <p className="eyebrow text-accent">About HOTS</p>
         <h1 className="font-display mt-4 text-balance text-[39px] leading-[0.95] sm:text-[59px]">
           Six yards of heritage, <em className="font-normal italic text-accent">made for today</em>

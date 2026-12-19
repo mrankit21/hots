@@ -55,6 +55,8 @@ function ListEditor({ title, rows, blank, onChange }: { title: string; rows: Row
           <div className="flex flex-wrap gap-2">
             {'image' in blank && <ImageUploadButton max={1} label="Upload photo" onUploaded={(u) => u[0] && patch(i, { image: u[0] })} />}
             {'videoSrc' in blank && <VideoUploadButton onUploaded={(url) => patch(i, { videoSrc: url })} />}
+            {'image' in row && row.image ? <Button type="button" size="sm" variant="ghost" onClick={() => patch(i, { image: '' })}>Delete photo</Button> : null}
+            {'videoSrc' in row && row.videoSrc ? <Button type="button" size="sm" variant="ghost" onClick={() => patch(i, { videoSrc: '' })}>Delete video</Button> : null}
             <Button type="button" size="sm" variant="ghost" onClick={() => onChange(rows.filter((_, n) => n !== i))}>Remove</Button>
           </div>
         </div>

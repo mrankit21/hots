@@ -27,6 +27,11 @@ export function HeroSlidesEditor({ slides, onChange }: { slides: HeroSlideConten
               <img src={slide.poster} alt="" className="aspect-[4/5] w-24 object-cover" />
               <ImageUploadButton max={1} label="Replace photo" onUploaded={(urls) => urls[0] && patch(i, { poster: urls[0], mobilePoster: '', videoSrc: '', mobileVideoSrc: '' })} />
               <VideoUploadButton onUploaded={(url) => patch(i, { videoSrc: url, mobileVideoSrc: '' })} />
+              {slide.videoSrc ? (
+                <Button type="button" variant="ghost" size="sm" onClick={() => patch(i, { videoSrc: '', mobileVideoSrc: '' })}>
+                  Delete video
+                </Button>
+              ) : null}
               {list.length > 1 && (
                 <Button type="button" variant="ghost" size="sm" onClick={() => onChange(list.filter((_, n) => n !== i))}>
                   Remove slide

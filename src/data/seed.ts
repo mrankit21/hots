@@ -447,6 +447,12 @@ export const seedSettings: Settings = {
   bannerText: 'Jewel-toned silks, airy organzas and heirloom Banarasis, curated for the season of lights, laughter and long evenings.',
   bannerImage: '',
   logoImage: '',
+  logoHeader: '',
+  logoFooter: '',
+  logoStory: '',
+  logoAbout: '',
+  closingVideo: '',
+  closingOpacity: '35',
   gallery: [],
   testimonials: [
     { name: 'Ananya Sharma', place: 'Bengaluru', text: 'Every saree feels like it was chosen with care. The Kanjivaram I ordered is now my most treasured piece.', rating: 5 },

@@ -1,3 +1,4 @@
+import { uploadToImageKit } from './imagekit'
 import { deliveryDate, notifyOrder, sendEmail } from './integrations'
 import { HOME_SECTIONS, SLOTS } from '../shared/types'
 import { Hono, type Context } from 'hono'
@@ -637,6 +638,10 @@ app.post('/api/admin/images', async (c) => {
     return c.json({ error: 'The image file could not be read.' }, 400)
   }
   if (bytes.byteLength > 1_400_000) return c.json({ error: 'Image is too large after compression. Use an image under 1.4 MB.' }, 400)
+  if (c.env.IMAGEKIT_PRIVATE_KEY) {
+    const up = await uploadToImageKit(c.env.IMAGEKIT_PRIVATE_KEY, bytes, mime, 'images')
+    return 'error' in up ? c.json({ error: up.error }, 502) : noStore(c, { url: up.url }, 201)
+  }
   const id = crypto.randomUUID()
   if (c.env.MEDIA) await c.env.MEDIA.put(`img/${id}`, bytes, { httpMetadata: { contentType: mime } })
   else await c.env.DB.prepare('INSERT INTO images (id, mime, data, created_at) VALUES (?, ?, ?, ?)').bind(id, mime, b64, Date.now()).run()
@@ -646,12 +651,16 @@ app.post('/api/admin/images', async (c) => {
 app.post('/api/admin/videos', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  if (!c.env.MEDIA) return c.json({ error: 'Video upload needs R2 storage. See the README, or paste a video link instead.' }, 501)
+  if (!c.env.MEDIA && !c.env.IMAGEKIT_PRIVATE_KEY) return c.json({ error: 'Video upload needs ImageKit (IMAGEKIT_PRIVATE_KEY) or R2 storage. See the README, or paste a video link instead.' }, 501)
   const bytes = new Uint8Array(await c.req.arrayBuffer())
   const type = videoType(bytes)
   if (!type) return c.json({ error: 'Upload an MP4 or WebM video.' }, 400)
+  if (c.env.IMAGEKIT_PRIVATE_KEY) {
+    const up = await uploadToImageKit(c.env.IMAGEKIT_PRIVATE_KEY, bytes, type, 'videos')
+    return 'error' in up ? c.json({ error: up.error }, 502) : noStore(c, { url: up.url }, 201)
+  }
   const id = crypto.randomUUID()
-  await c.env.MEDIA.put(`video/${id}`, bytes, { httpMetadata: { contentType: type } })
+  await c.env.MEDIA!.put(`video/${id}`, bytes, { httpMetadata: { contentType: type } })
   return noStore(c, { url: `/api/videos/${id}` }, 201)
 })
 
@@ -887,6 +896,12 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'bannerText',
   'bannerImage',
   'logoImage',
+  'logoHeader',
+  'logoFooter',
+  'logoStory',
+  'logoAbout',
+  'closingVideo',
+  'closingOpacity',
   'contactEmail',
   'contactPhone',
   'contactAddress',
@@ -913,6 +928,9 @@ app.put('/api/admin/settings', async (c) => {
       const value = str(body[key], key === 'storyText' || key === 'heroText' || key === 'bannerText' ? 3000 : 400)
       if (key === 'heroImage' || key === 'storyImage' || key === 'bannerImage' || key === 'logoImage') {
         if (value && !(value.startsWith('/api/images/') || value.startsWith('/images/') || value.startsWith('https://'))) return c.json({ error: 'Banner images must be uploaded images or https links.' }, 400)
+      }
+      if (['logoHeader', 'logoFooter', 'logoStory', 'logoAbout', 'closingVideo'].includes(key)) {
+        if (value && value !== 'none' && !/^(\/(api|images|videos)\/|https:\/\/)/.test(value)) return c.json({ error: 'Use an uploaded file or an https link.' }, 400)
       }
       if (key === 'announcement' || key === 'brandName' || key === 'brandFullName') {
         if (!value) return c.json({ error: 'Brand name and announcement cannot be empty.' }, 400)

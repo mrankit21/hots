@@ -1,15 +1,10 @@
 import { cx } from '../lib/cx'
 import { useStore } from '../lib/store'
 
-/** The animated HOTS logo. One URL everywhere, so the browser downloads it once. */
-export function BrandAnimation({ className }: { className?: string }) {
-  const custom = useStore().settings.logoImage
-  const classes = cx('h-auto w-full rounded-card', className)
-  if (custom) return <img src={custom} alt="House of the Sarees — HOTS" loading="lazy" className={classes} />
-  return (
-    <picture>
-      <source srcSet="/images/hots-logo-still.webp" media="(prefers-reduced-motion: reduce)" />
-      <img src="/images/hots-logo.webp" alt="House of the Sarees — HOTS" width={437} height={387} loading="lazy" className={classes} />
-    </picture>
-  )
+/** The logo uploaded in admin. Nothing is shown until one is uploaded. */
+export function BrandAnimation({ className, place }: { className?: string; place: 'logoFooter' | 'logoStory' | 'logoAbout' }) {
+  const { settings } = useStore()
+  const src = settings[place] || settings.logoImage
+  if (!src || settings[place] === 'none') return null
+  return <img src={src} alt="House of the Sarees — HOTS" loading="lazy" className={cx('h-auto w-full rounded-card', className)} />
 }

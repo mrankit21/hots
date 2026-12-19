@@ -9,6 +9,7 @@ export interface Env {
   RAZORPAY_KEY_SECRET?: string
   RAZORPAY_WEBHOOK_SECRET?: string
   MEDIA?: R2Bucket
+  IMAGEKIT_PRIVATE_KEY?: string
   RESEND_API_KEY?: string
   EMAIL_FROM?: string
   OWNER_EMAIL?: string

@@ -91,3 +91,22 @@ test('video upload is refused without R2, photos still work', async () => {
   const { url } = (await up.json()) as any
   expect((await app.request(`https://shop.test${url}`, {}, s.env)).status).toBe(200)
 })
+
+test('with an ImageKit key, uploads go to ImageKit and the https URL is returned', async () => {
+  const s = await setup({ IMAGEKIT_PRIVATE_KEY: 'private_test' })
+  const real = globalThis.fetch
+  let auth = ''
+  globalThis.fetch = (async (_u: any, init: any) => {
+    auth = init.headers.Authorization
+    return new Response(JSON.stringify({ url: 'https://ik.imagekit.io/demo/hots/images/a.png' }), { status: 200 })
+  }) as any
+  try {
+    const png = 'data:image/png;base64,iVBORw0KGgo='
+    const res = await send(s.env, '/api/admin/images', 'POST', JSON.stringify({ data: png }))
+    expect(res.status).toBe(201)
+    expect((await res.json()).url).toBe('https://ik.imagekit.io/demo/hots/images/a.png')
+    expect(auth).toBe(`Basic ${btoa('private_test:')}`)
+  } finally {
+    globalThis.fetch = real
+  }
+})
