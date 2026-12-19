@@ -109,10 +109,17 @@ as cancelled **and** paid needs a refund.
 ## Deploy (Vercel)
 
 `vercel.json` routes `/api/*`, `/sitemap.xml`, `/robots.txt` and `/product/*`
-to `api/index.ts`; everything else is the built storefront (`dist`). Set the
+to `api/index.js`; everything else is the built storefront (`dist`). Set the
 environment variables from `.dev.vars.example` in the Vercel project. The daily
 cron job calls `/api/cron/expire` (set `CRON_SECRET`); unpaid online orders are
 also cancelled on every checkout and every Admin → Orders load.
+
+`api/index.js` is a generated single-file bundle of `server/vercel.ts` and `src/`
+(Node cannot load the TypeScript sources with their extension-less imports).
+`bun run build` regenerates it; after changing anything under `src/worker`,
+`src/shared` or `src/data`, run `bun run build:api` and commit the result
+(`tests/vercel-bundle.test.ts` fails if it is stale). In MongoDB Atlas →
+Network Access, allow `0.0.0.0/0`, because Vercel has no fixed IP.
 
 ## Where things live
 
