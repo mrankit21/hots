@@ -3,6 +3,7 @@ import { useEffect, useId, useState } from 'react'
 import type { Category, Product } from '../../shared/types'
 import { shade } from '../lib/format'
 import { cx } from '../lib/cx'
+import { Media, pickList, useDeviceSrc, useIsPhone } from './Media'
 
 /**
  * Editorial image placeholders. No stock photos are used: until the owner
@@ -159,11 +160,13 @@ export function EditorialPlaceholder({ title, note, tone = 'ivory', className, c
 
 /** Product photo if uploaded, otherwise an art placeholder in the product colour. */
 export function ProductImage({ product, index = 0, className, imgClassName, eager }: { product: Product; index?: number; className?: string; imgClassName?: string; eager?: boolean }) {
-  const src = product.images[index]
+  const phone = useIsPhone()
+  const list = pickList(product.images, product.imagesMobile, phone)
+  const src = list[index]
   const [failed, setFailed] = useState(false)
   useEffect(() => setFailed(false), [src])
   if (src && !failed) {
-    return <img src={src} alt={product.images.length > 1 ? `${product.name} — view ${index + 1}` : product.name} loading={eager ? 'eager' : 'lazy'} onError={() => setFailed(true)} className={cx('size-full object-cover', imgClassName, className)} />
+    return <Media src={src} alt={list.length > 1 ? `${product.name} — view ${index + 1}` : product.name} eager={eager} onError={() => setFailed(true)} className={cx('size-full object-cover', imgClassName, className)} />
   }
   return <ProductPlaceholder color={product.colors[0]?.hex} name={product.name} view={index} className={className} />
 }
@@ -171,6 +174,7 @@ export function ProductImage({ product, index = 0, className, imgClassName, eage
 const CATEGORY_TONES: NonNullable<EditorialProps['tone']>[] = ['ivory', 'rose', 'gold', 'sage', 'ink']
 
 export function CategoryImage({ category, index = 0, className }: { category: Category; index?: number; className?: string }) {
-  if (category.image) return <img src={category.image} alt={category.name} className={cx('size-full object-cover', className)} loading="lazy" />
+  const src = useDeviceSrc(category.image, category.imageMobile)
+  if (src) return <Media src={src} alt={category.name} className={cx('size-full object-cover', className)} />
   return <EditorialPlaceholder title={category.name} tone={CATEGORY_TONES[index % CATEGORY_TONES.length]} className={className} />
 }

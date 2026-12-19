@@ -6,6 +6,7 @@ import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
 import { cx } from '../lib/cx'
+import { Media, useIsPhone } from '../components/Media'
 import { ProductCard } from '../components/ProductCard'
 import { Button, Container, EmptyState, inputClass } from '../components/ui'
 
@@ -27,6 +28,7 @@ const sortOptions = [
 
 export function Shop() {
   const { products, categories } = useStore()
+  const phone = useIsPhone()
   const [params, setParams] = useSearchParams()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [search, setSearch] = useState(params.get('q') ?? '')
@@ -221,14 +223,14 @@ export function Shop() {
 
   const inCollection = slug ? products.filter((p) => p.category === slug || p.collections.includes(slug)) : []
   const heroPiece = inCollection.find((p) => p.featured && p.images.length) ?? inCollection.find((p) => p.images.length)
-  const heroImage = slug ? activeCategory?.image || heroPiece?.images[0] : undefined
+  const heroImage = slug ? (phone && activeCategory?.imageMobile) || activeCategory?.image || (phone && heroPiece?.imagesMobile?.[0]) || heroPiece?.images[0] : undefined
   const description = slug ? activeCategory?.description : ''
 
   return (
     <Container className="pt-8 sm:pt-12">
       {heroImage && (
         <figure className="relative mb-6 overflow-hidden bg-surface-2">
-          <img src={heroImage} alt={activeCategory?.name ?? ''} className="aspect-[4/5] w-full object-cover sm:aspect-[21/9]" />
+          <Media src={heroImage} alt={activeCategory?.name ?? ''} eager className="aspect-[4/5] w-full object-cover sm:aspect-[21/9]" />
           {/* Caption only when the photo really is that piece. */}
           {!activeCategory?.image && heroPiece && (
             <figcaption className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/65 p-5 text-ivory">

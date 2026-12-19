@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import { brand } from '../../config/brand'
 import { cx } from '../lib/cx'
 import { useStore } from '../lib/store'
+import { Media, useDeviceSrc } from './Media'
 
 /**
  * HOTS wordmark. Uses the logo image from config/brand.ts when one is set,
@@ -13,12 +14,13 @@ export function Logo({ className, onDark = false, onClick }: { className?: strin
   const name = settings.brandName || brand.name
   const fullName = settings.brandFullName || brand.fullName
   const hidden = settings.logoHeader === 'none'
-  const image = hidden ? null : settings.logoHeader || settings.logoImage || (onDark ? (brand.logo.imageOnDark ?? brand.logo.image) : brand.logo.image)
+  const own = useDeviceSrc(settings.logoHeader || settings.logoImage, settings.logoHeader ? settings.logoHeaderMobile : settings.logoImageMobile)
+  const image = hidden ? null : own || (onDark ? (brand.logo.imageOnDark ?? brand.logo.image) : brand.logo.image)
 
   return (
     <Link to="/" onClick={onClick} className={cx('flex items-center gap-2 leading-none', className)} aria-label={`${fullName} — home`}>
       {image ? (
-        <img src={image} alt={name} className="h-12 w-auto max-w-[150px] rounded-control object-contain sm:h-14" />
+        <Media src={image} alt={name} eager className="h-12 w-auto max-w-[150px] rounded-control object-contain sm:h-14" />
       ) : (
         <>
           <span className="flex flex-col items-center">

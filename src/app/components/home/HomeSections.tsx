@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { faqs } from '../../../data/pages'
 import { WEAVES, type HomeSectionId, type Product } from '../../../shared/types'
 import { useStore } from '../../lib/store'
+import { Media } from '../Media'
 import { cx } from '../../lib/cx'
 import { ProductCard } from '../ProductCard'
 import { Container } from '../ui'
@@ -48,7 +49,7 @@ function Tiles({ tiles }: { tiles: { name: string; to: string; image?: string }[
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {tiles.map((t) => (
         <Link key={t.name} to={t.to} className="image-frame relative block aspect-[3/4] overflow-hidden bg-surface-2">
-          {t.image && <img src={t.image} alt="" loading="lazy" className="size-full object-cover" />}
+          {t.image && <Media src={t.image} className="size-full object-cover" />}
           <span className="font-display absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-12 text-[26px] text-white">{t.name}</span>
         </Link>
       ))}
@@ -99,11 +100,11 @@ export function HomeSections() {
   const ready = products.filter((p) => p.readyToShip && p.stock > 0)
   const sarees = ['Banarasi', 'Kanjeevaram', 'Patola'].flatMap((w) => {
     const match = products.filter((p) => p.weave === w)
-    return match.length ? [{ name: w, to: `/shop?weave=${w}`, image: match.find((p) => p.images[0])?.images[0] }] : []
+    return match.length ? [{ name: w, to: `/shop?weave=${w}`, image: match.map((p) => p.images[0]).find(Boolean) }] : []
   })
   const ceremonies = CEREMONIES.flatMap((o) => {
     const match = products.filter((p) => p.occasions.includes(o))
-    return match.length ? [{ name: o, to: `/shop?occasion=${encodeURIComponent(o)}`, image: match.find((p) => p.images[0])?.images[0] }] : []
+    return match.length ? [{ name: o, to: `/shop?occasion=${encodeURIComponent(o)}`, image: match.map((p) => p.images[0]).find(Boolean) }] : []
   })
   const weaves = WEAVES.filter((w) => products.some((p) => p.weave === w))
 

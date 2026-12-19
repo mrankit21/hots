@@ -33,8 +33,10 @@ export function HeroSlide({ slide, active, leaving, playing, isMobile, reduced, 
   const videoRef = useRef<HTMLVideoElement>(null)
   const [ready, setReady] = useState(false)
 
-  const src = isMobile && slide.mobileVideoSrc ? slide.mobileVideoSrc : slide.videoSrc
-  const poster = isMobile && slide.mobilePoster ? slide.mobilePoster : slide.poster
+  // On phones, a phone upload (photo or video) replaces the laptop one completely.
+  const phoneOwn = isMobile && Boolean(slide.mobilePoster || slide.mobileVideoSrc)
+  const src = phoneOwn ? slide.mobileVideoSrc || '' : slide.videoSrc
+  const poster = phoneOwn ? slide.mobilePoster || slide.poster : slide.poster
 
   // A different source (viewport switched between mobile/desktop) starts over from the poster.
   useEffect(() => setReady(false), [src])
@@ -79,16 +81,13 @@ export function HeroSlide({ slide, active, leaving, playing, isMobile, reduced, 
       aria-label={slide.title}
     >
       {/* Poster is always underneath: shown while the video loads, and if autoplay fails. */}
-      <picture>
-        {slide.mobilePoster && <source media="(max-width: 767px)" srcSet={slide.mobilePoster} />}
-        <img src={slide.poster} alt="" draggable={false} fetchPriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} className="absolute inset-0 size-full object-cover" />
-      </picture>
+      {poster && <img src={poster} alt="" draggable={false} fetchPriority={priority ? 'high' : 'auto'} loading={priority ? 'eager' : 'lazy'} className="absolute inset-0 size-full object-cover" />}
 
       {src && <video
         key={src}
         ref={videoRef}
         src={src}
-        poster={poster}
+        poster={poster || undefined}
         muted
         loop
         playsInline

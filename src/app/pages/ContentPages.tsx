@@ -7,6 +7,7 @@ import { faqs, policies, sizeGuide, type PolicyId } from '../../data/pages'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
 import { cx } from '../lib/cx'
+import { ResponsiveMedia } from '../components/Media'
 import { EditorialPlaceholder } from '../components/Placeholder'
 import { Button, ButtonLink, Container, Field, Reveal, inputClass, textareaClass } from '../components/ui'
 
@@ -25,7 +26,7 @@ export function About() {
       </div>
 
       <Reveal className="image-frame relative mt-10 aspect-[16/9] overflow-hidden rounded-[22px]">
-        {settings.storyImage ? <img src={settings.storyImage} alt={settings.storyTitle} className="size-full object-cover" /> : <EditorialPlaceholder title={settings.storyEyebrow} tone="rose" note="Story visual — upload yours in Admin → Website content" />}
+        {settings.storyImage || settings.storyImageMobile ? <ResponsiveMedia laptop={settings.storyImage} phone={settings.storyImageMobile} alt={settings.storyTitle} className="size-full object-cover" /> : <EditorialPlaceholder title={settings.storyEyebrow} tone="rose" note="Story visual — upload yours in Admin → Website content" />}
       </Reveal>
 
       <div className="mt-16 grid gap-10 lg:grid-cols-3">

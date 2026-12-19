@@ -1,5 +1,6 @@
 import { galleryFallbacks } from '../../../config/homeContent'
 import { useStore } from '../../lib/store'
+import { ResponsiveMedia } from '../Media'
 import { Container, InstagramIcon, Reveal } from '../ui'
 
 function handleFrom(url: string): string {
@@ -34,10 +35,11 @@ export function InstagramGallery() {
         <div className="mt-10 grid grid-cols-3 gap-1.5 sm:gap-3 lg:grid-cols-6">
           {Array.from({ length: 6 }).map((_, i) => {
             const src = settings.gallery[i] || galleryFallbacks[i]
+            const phoneSrc = settings.galleryMobile?.[i]
             return (
               <Reveal key={i} delay={(i % 6) * 0.05} className={i % 2 === 1 ? 'lg:mt-10' : undefined}>
                 <a href={link} target="_blank" rel="noreferrer" aria-label={`HOTS on Instagram — post ${i + 1}`} className="image-frame group relative block aspect-square overflow-hidden">
-                  <img src={src} alt={`HOTS look ${i + 1}`} loading="lazy" draggable={false} className="size-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]" />
+                  <ResponsiveMedia laptop={src} phone={phoneSrc} alt={`HOTS look ${i + 1}`} className="size-full object-cover transition-transform duration-[1200ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.07]" />
                   <span className="absolute inset-0 grid place-items-center bg-espresso/45 opacity-0 transition-opacity duration-500 group-hover:opacity-100 group-focus-visible:opacity-100">
                     <InstagramIcon className="size-7 text-ivory" />
                   </span>

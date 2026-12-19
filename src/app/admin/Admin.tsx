@@ -9,12 +9,14 @@ import { useStore } from '../lib/store'
 import { cx } from '../lib/cx'
 import { errorMessage, formatDate, formatDateTime, money } from '../lib/format'
 import { useSeo } from '../lib/seo'
+import { Media } from '../components/Media'
 import { ProductPlaceholder } from '../components/Placeholder'
 import { Button, Field, Modal, Spinner, Stars, StatusPill } from '../components/ui'
 import { AdminCalls, AdminReturns } from './Phase6Admin'
 import { AdminContent } from './AdminContent'
 import { AdminProducts } from './AdminProducts'
-import { AdminCard, ImageUploadButton, adminInput, adminTextarea } from './parts'
+import { MediaPair } from './MediaPicker'
+import { AdminCard, adminInput, adminTextarea } from './parts'
 
 type TabKey = 'overview' | 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'reviews' | 'content' | 'calls'
 
@@ -357,7 +359,7 @@ function CategoriesTab() {
           <ul className="flex flex-col divide-y divide-line">
             {items.map((c) => (
               <li key={c.id} className="flex flex-wrap items-center gap-4 py-3.5 first:pt-0 last:pb-0">
-                <span className="image-frame block h-14 w-20 shrink-0 overflow-hidden rounded-[8px]">{c.image ? <img src={c.image} alt="" className="size-full object-cover" /> : <ProductPlaceholder name={c.name} color="#b9975b" />}</span>
+                <span className="image-frame block h-14 w-20 shrink-0 overflow-hidden rounded-[8px]">{c.image ? <Media src={c.image} className="size-full object-cover" /> : <ProductPlaceholder name={c.name} color="#b9975b" />}</span>
                 <span className="min-w-0 flex-1">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="font-display text-[22px] leading-none">{c.name}</span>
@@ -406,6 +408,7 @@ function CategoryForm({ category, onClose, onSaved }: { category: Category | nul
     kind: category?.kind ?? 'collection',
     sort: String(category?.sort ?? 10),
     image: category?.image ?? '',
+    imageMobile: category?.imageMobile ?? '',
   })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -463,18 +466,7 @@ function CategoryForm({ category, onClose, onSaved }: { category: Category | nul
           <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={adminTextarea} />
         </Field>
         <div className="sm:col-span-2">
-          <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Cover image</p>
-          <div className="flex items-start gap-4">
-            <div className="image-frame aspect-[3/4] w-24 shrink-0 overflow-hidden rounded-[9px]">{form.image ? <img src={form.image} alt="" className="size-full object-cover" /> : <ProductPlaceholder name={form.name || 'Category'} color="#b9975b" />}</div>
-            <div className="flex flex-col gap-2">
-              <ImageUploadButton max={1} label={form.image ? 'Replace image' : 'Upload image'} onUploaded={(urls) => urls[0] && setForm({ ...form, image: urls[0] })} />
-              {form.image && (
-                <Button type="button" variant="ghost" size="sm" onClick={() => setForm({ ...form, image: '' })} className="self-start">
-                  <Trash2 /> Remove
-                </Button>
-              )}
-            </div>
-          </div>
+          <MediaPair title="Cover photo or video" aspect="aspect-[3/4]" laptop={form.image} phone={form.imageMobile} onChange={(m) => setForm({ ...form, image: m.laptop, imageMobile: m.phone })} />
         </div>
         {error && <p className="rounded-control bg-[#f8e7e2] px-4 py-3 text-[13px] text-[#8f2f20] sm:col-span-2">{error}</p>}
       </form>

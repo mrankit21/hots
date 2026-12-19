@@ -7,18 +7,20 @@ import { errorMessage } from '../lib/format'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
 import { Button, Container } from '../components/ui'
+import { Media, pickList, ResponsiveMedia, useIsPhone } from '../components/Media'
 
 const input = 'h-12 w-full border border-line bg-transparent px-4 text-[16px]'
 
 export function ClientStories() {
   const { settings } = useStore()
   const stories = settings.stories ?? []
-  const photos = settings.storyPhotos ?? []
+  const phone = useIsPhone()
+  const photos = pickList(settings.storyPhotos, settings.storyPhotosMobile, phone).filter(Boolean)
   return (
     <>
       {photos.length > 0 && (
         <Container className="grid grid-cols-2 gap-3 pt-6 lg:grid-cols-4">
-          {photos.map((src) => <img key={src} src={src} alt="Inside our store" loading="lazy" className="aspect-square w-full object-cover" />)}
+          {photos.map((src, i) => <Media key={`${src}-${i}`} src={src} alt="Inside our store" className="aspect-square w-full object-cover" />)}
         </Container>
       )}
       {stories.length > 0 && !settings.hiddenSections?.includes('stories') && (
@@ -28,7 +30,7 @@ export function ClientStories() {
             <div className="mt-8 flex snap-x gap-4 overflow-x-auto pb-3">
               {stories.map((s) => (
                 <figure key={s.videoSrc} className="w-[70%] shrink-0 snap-start sm:w-[32%]">
-                  <video src={s.videoSrc} poster={s.poster || undefined} controls playsInline preload="metadata" className="aspect-[9/16] w-full bg-black object-cover" />
+                  <ResponsiveMedia laptop={s.videoSrc} phone={s.mobileVideoSrc} controls alt={s.name} className="aspect-[9/16] w-full bg-black object-cover" />
                   <figcaption className="mt-3 text-[14px]">{s.quote && <p>{s.quote}</p>}<p className="text-muted">{s.name}</p></figcaption>
                 </figure>
               ))}
@@ -49,7 +51,7 @@ export function Lookbook() {
       {chapters.length === 0 && <p className="mt-6 text-muted">The lookbook is coming soon. <Link to="/shop" className="underline">Shop all pieces</Link></p>}
       {chapters.map((ch) => (
         <section key={ch.title} className="mt-14 grid gap-6 md:grid-cols-2 md:items-center">
-          <img src={ch.image} alt={ch.title} loading="lazy" className="aspect-[3/4] w-full object-cover" />
+          <ResponsiveMedia laptop={ch.image} phone={ch.imageMobile} alt={ch.title} className="aspect-[3/4] w-full object-cover" />
           <div>
             <h2 className="font-display text-[28px]">{ch.title}</h2>
             <p className="mt-3 max-w-md text-[15px] leading-relaxed text-muted">{ch.text}</p>

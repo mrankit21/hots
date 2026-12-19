@@ -1,39 +1,16 @@
 import { LogoPlaces } from './LogoPlaces'
-import { LogoUploader } from './LogoUploader'
-import { ImageIcon, Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
 import { HOME_SECTIONS, type Settings, type Testimonial } from '../../shared/types'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
 import { useStore } from '../lib/store'
-import { ProductPlaceholder } from '../components/Placeholder'
 import { Button, Field, Spinner } from '../components/ui'
 import { StoryEditors } from './Phase6Admin'
 import { HeroSlidesEditor } from './HeroSlidesEditor'
-import { AdminCard, ImageUploadButton, adminInput, adminTextarea } from './parts'
-
-function ImageField({ label, value, onChange, note }: { label: string; value: string; onChange: (url: string) => void; note?: string }) {
-  return (
-    <div>
-      <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">{label}</p>
-      <div className="flex items-start gap-4">
-        <div className="image-frame relative aspect-[4/3] w-36 shrink-0 overflow-hidden rounded-[10px] sm:w-44">
-          {value ? <img src={value} alt={label} className="size-full object-cover" /> : <ProductPlaceholder name={label} color="#b9975b" />}
-        </div>
-        <div className="flex flex-col gap-2">
-          <ImageUploadButton onUploaded={(urls) => urls[0] && onChange(urls[0])} label={value ? 'Replace image' : 'Upload image'} max={1} />
-          {value && (
-            <Button type="button" variant="ghost" size="sm" onClick={() => onChange('')} className="self-start">
-              <Trash2 /> Remove
-            </Button>
-          )}
-          {note && <p className="max-w-xs text-[11.5px] leading-relaxed text-faint">{note}</p>}
-        </div>
-      </div>
-    </div>
-  )
-}
+import { MediaPair } from './MediaPicker'
+import { AdminCard, adminInput, adminTextarea } from './parts'
 
 export function AdminContent() {
   const { refresh } = useStore()
@@ -102,7 +79,7 @@ export function AdminContent() {
       </div>
 
       <AdminCard title="Brand & announcement">
-        <div className="mb-4"><LogoUploader value={draft.logoImage} onChange={(url) => set('logoImage', url)} /><LogoPlaces draft={draft} set={set} /></div>
+        <div className="mb-4"><LogoPlaces draft={draft} set={set} /></div>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Short brand name (logo)">
             <input className={adminInput} value={draft.brandName} onChange={setText('brandName')} />
@@ -153,7 +130,7 @@ export function AdminContent() {
             <textarea rows={2} className={adminTextarea} value={draft.bannerText} onChange={setText('bannerText')} />
           </Field>
           <div className="sm:col-span-2">
-            <ImageField label="Banner image" value={draft.bannerImage} onChange={(url) => set('bannerImage', url)} note="A wide, moody campaign photo works best." />
+            <MediaPair title="Banner photo or video" laptop={draft.bannerImage} phone={draft.bannerImageMobile ?? ''} onChange={(m) => { set('bannerImage', m.laptop); set('bannerImageMobile', m.phone) }} note="A wide, moody campaign photo works best on laptop; a tall one on phone." />
           </div>
         </div>
       </AdminCard>
@@ -170,7 +147,7 @@ export function AdminContent() {
             <textarea rows={4} className={adminTextarea} value={draft.storyText} onChange={setText('storyText')} />
           </Field>
           <div className="sm:col-span-2">
-            <ImageField label="Story image" value={draft.storyImage} onChange={(url) => set('storyImage', url)} />
+            <MediaPair title="Story photo or video" laptop={draft.storyImage} phone={draft.storyImageMobile ?? ''} onChange={(m) => { set('storyImage', m.laptop); set('storyImageMobile', m.phone) }} />
           </div>
         </div>
       </AdminCard>
@@ -268,35 +245,27 @@ export function AdminContent() {
 
       <AdminCard
         title="Instagram gallery"
-        description="Up to 12 images shown in the homepage gallery grid. Leave empty to show art placeholders."
+        description="The homepage shows the first 6 tiles. Each tile can be a photo or a video, with separate laptop and phone uploads. Empty tiles show art placeholders."
       >
-        <div className="flex flex-wrap items-start gap-4">
-          {draft.gallery.map((src, i) => (
-            <div key={`${src}-${i}`} className="relative aspect-square w-24 overflow-hidden rounded-[10px] border border-line">
-              <img src={src} alt={`Gallery ${i + 1}`} className="size-full object-cover" />
-              <button
-                type="button"
-                aria-label="Remove gallery image"
-                onClick={() => set('gallery', draft.gallery.filter((_, idx) => idx !== i))}
-                className="absolute right-1 top-1 grid size-7 place-items-center rounded-full bg-ink/80 text-ivory hover:bg-ink"
-              >
-                <Trash2 className="size-3.5" />
-              </button>
+        <div className="grid gap-6 sm:grid-cols-2">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <div key={i} className="rounded-[10px] border border-line p-4">
+              <MediaPair
+                title={`Tile ${i + 1}`}
+                aspect="aspect-square"
+                laptop={draft.gallery[i] ?? ''}
+                phone={draft.galleryMobile?.[i] ?? ''}
+                onChange={(m) => {
+                  const laptop = Array.from({ length: 6 }, (_, n) => draft.gallery[n] ?? '')
+                  const phone = Array.from({ length: 6 }, (_, n) => draft.galleryMobile?.[n] ?? '')
+                  laptop[i] = m.laptop
+                  phone[i] = m.phone
+                  set('gallery', laptop)
+                  set('galleryMobile', phone)
+                }}
+              />
             </div>
           ))}
-          {draft.gallery.length < 12 && (
-            <div className="flex aspect-square w-24 items-center justify-center rounded-[10px] border border-dashed border-line-strong text-faint">
-              <ImageIcon className="size-5" strokeWidth={1.5} />
-            </div>
-          )}
-        </div>
-        <div className="mt-4">
-          <ImageUploadButton
-            multiple
-            label="Upload gallery images"
-            max={Math.max(1, 12 - draft.gallery.length)}
-            onUploaded={(urls) => set('gallery', [...draft.gallery, ...urls].slice(0, 12))}
-          />
         </div>
       </AdminCard>
 

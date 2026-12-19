@@ -22,7 +22,10 @@ export interface Product {
   occasions: string[]
   colors: ProductColor[]
   sizes: string[]
+  /** Laptop photos or videos. */
   images: string[]
+  /** Phone versions, same order as `images`. Empty entry = use the laptop one. */
+  imagesMobile?: string[]
   stock: number
   badge?: string | null
   featured: boolean
@@ -43,6 +46,8 @@ export interface Category {
   name: string
   description: string
   image: string
+  /** Phone version of the cover. Empty = use `image`. */
+  imageMobile?: string
   kind: CategoryKind
   sort: number
 }
@@ -163,8 +168,8 @@ export interface HeroSlideContent {
   mobilePoster?: string
 }
 
-export interface LookChapter { title: string; text: string; image: string; link: string }
-export interface ClientStory { name: string; quote: string; videoSrc: string; poster: string; consent: boolean }
+export interface LookChapter { title: string; text: string; image: string; imageMobile?: string; link: string }
+export interface ClientStory { name: string; quote: string; videoSrc: string; mobileVideoSrc?: string; poster: string; consent: boolean }
 export const SLOTS = ['11:00', '12:00', '13:00', '15:00', '16:00', '17:00']
 export interface Appointment { id: string; name: string; phone: string; date: string; time: string; note: string; status: 'new' | 'confirmed' | 'cancelled' }
 
@@ -188,6 +193,7 @@ export interface Settings {
   lookbook?: LookChapter[]
   stories?: ClientStory[]
   storyPhotos?: string[]
+  storyPhotosMobile?: string[]
   /** Homepage sections switched off in Admin. */
   hiddenSections?: HomeSectionId[]
   whatsappNumber: string
@@ -206,18 +212,28 @@ export interface Settings {
   storyTitle: string
   storyText: string
   storyImage: string
+  storyImageMobile?: string
   bannerEyebrow: string
   bannerTitle: string
   bannerText: string
   bannerImage: string
+  bannerImageMobile?: string
   logoImage: string
+  logoImageMobile?: string
   logoHeader: string
+  logoHeaderMobile?: string
   logoFooter: string
+  logoFooterMobile?: string
   logoStory: string
+  logoStoryMobile?: string
   logoAbout: string
+  logoAboutMobile?: string
+  /** Closing-section background: a photo or a video (laptop). */
   closingVideo: string
+  closingVideoMobile?: string
   closingOpacity: string
   gallery: string[]
+  galleryMobile?: string[]
   testimonials: Testimonial[]
   shippingFee: number
   freeShippingAt: number

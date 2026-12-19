@@ -8,3 +8,6 @@ dist
 .env.*
 .DS_Store
 *.log
+
+# editor history may hold secrets
+.history

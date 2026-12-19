@@ -17,6 +17,7 @@ import * as catalogue from './store/catalogue.js'
 import * as commerce from './store/commerce.js'
 import { openStore } from './store/core.js'
 import { requestUrl, validSlug } from './util.js'
+import { firstPhoto } from '../shared/media.js'
 
 type Ctx = Context<{ Bindings: Env }>
 const app = new Hono<{ Bindings: Env }>()
@@ -82,6 +83,15 @@ function strList(v: unknown, max = 20): string[] {
   if (!Array.isArray(v)) return []
   return v.filter((x): x is string => typeof x === 'string' && x.trim().length > 0).map((x) => x.trim().slice(0, 80)).slice(0, max)
 }
+
+/** Upload links, same positions as sent (an empty string keeps a slot empty). Not cut to 80 characters like names are. */
+function urlSlots(v: unknown, max: number): string[] {
+  if (!Array.isArray(v)) return []
+  return v.slice(0, max).map((x) => (typeof x === 'string' ? x.trim().slice(0, 400) : ''))
+}
+
+const MEDIA_LINK = /^(\/videos\/|\/images\/|\/api\/images\/|\/api\/videos\/|https:\/\/)/
+const mediaOk = (v: string) => !v || MEDIA_LINK.test(v)
 
 function emailOk(v: unknown): v is string {
   return typeof v === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()) && v.length <= 200
@@ -258,7 +268,7 @@ app.post('/api/orders', async (c) => {
     return {
       slug: product.slug,
       name: product.name,
-      image: product.images[0] ?? '',
+      image: firstPhoto(product.images),
       price: product.price,
       color: chosenColor,
       size: item.size,
@@ -496,11 +506,15 @@ function parseProductBody(body: unknown): { value: Omit<Product, 'id' | 'created
   if (compareAtRaw !== null && compareAtRaw <= price) return { error: 'Compare-at price must be higher than the sale price.' }
   if (stock < 0) return { error: 'Stock cannot be negative.' }
   if (!category) return { error: 'Choose a category.' }
-  let images = strList(body.images, 8)
-  if (images.some((src) => !(src.startsWith('/api/images/') || src.startsWith('/images/') || src.startsWith('https://')))) {
-    return { error: 'Image links must be uploaded images or https links.' }
+  const rawImages = urlSlots(body.images, 8)
+  const rawMobile = urlSlots(body.imagesMobile, 8)
+  if ([...rawImages, ...rawMobile].some((src) => !mediaOk(src))) {
+    return { error: 'Photos and videos must be uploaded from the admin.' }
   }
-  images = images.filter((src) => src.length <= 400)
+  // Keep each phone upload next to its laptop upload; a slot with only a phone file uses it for both.
+  const slots = rawImages.map((laptop, i) => ({ laptop: laptop || rawMobile[i] || '', phone: laptop ? rawMobile[i] || '' : '' })).filter((x) => x.laptop)
+  const images = slots.map((x) => x.laptop)
+  const imagesMobile = slots.some((x) => x.phone) ? slots.map((x) => x.phone) : []
   const colorsRaw = Array.isArray(body.colors) ? body.colors : []
   const colors = colorsRaw
     .filter(isObject)
@@ -525,6 +539,7 @@ function parseProductBody(body: unknown): { value: Omit<Product, 'id' | 'created
       colors,
       sizes: strList(body.sizes, 10).map((s) => s.toUpperCase()),
       images,
+      imagesMobile,
       stock,
       badge,
       featured: Boolean(body.featured),
@@ -624,8 +639,9 @@ function parseCategoryBody(body: unknown) {
   if (!validSlug(slug)) return { error: 'Slug must use lowercase letters, numbers and single hyphens.' } as const
   const kind = body.kind === 'collection' ? 'collection' : 'category'
   const image = str(body.image, 400)
-  if (image && !(image.startsWith('/api/images/') || image.startsWith('/images/') || image.startsWith('https://'))) return { error: 'Image link must be an uploaded image or an https link.' } as const
-  return { value: { name, slug, description: str(body.description, 1500), image, kind: kind as 'category' | 'collection', sort: int(body.sort, 0) } } as const
+  const imageMobile = str(body.imageMobile, 400)
+  if (!mediaOk(image) || !mediaOk(imageMobile)) return { error: 'The cover must be an uploaded photo or video.' } as const
+  return { value: { name, slug, description: str(body.description, 1500), image, imageMobile, kind: kind as 'category' | 'collection', sort: int(body.sort, 0) } } as const
 }
 
 app.get('/api/admin/categories', async (c) => {
@@ -788,7 +804,15 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'bannerTitle',
   'bannerText',
   'bannerImage',
+  'bannerImageMobile',
+  'storyImageMobile',
   'logoImage',
+  'logoImageMobile',
+  'logoHeaderMobile',
+  'logoFooterMobile',
+  'logoStoryMobile',
+  'logoAboutMobile',
+  'closingVideoMobile',
   'logoHeader',
   'logoFooter',
   'logoStory',
@@ -820,11 +844,8 @@ app.put('/api/admin/settings', async (c) => {
   for (const key of SETTING_TEXT_KEYS) {
     if (key in body) {
       const value = str(body[key], key === 'storyText' || key === 'heroText' || key === 'bannerText' ? 3000 : 400)
-      if (key === 'heroImage' || key === 'storyImage' || key === 'bannerImage' || key === 'logoImage') {
-        if (value && !(value.startsWith('/api/images/') || value.startsWith('/images/') || value.startsWith('https://'))) return c.json({ error: 'Banner images must be uploaded images or https links.' }, 400)
-      }
-      if (['logoHeader', 'logoFooter', 'logoStory', 'logoAbout', 'closingVideo'].includes(key)) {
-        if (value && value !== 'none' && !/^(\/(api|images|videos)\/|https:\/\/)/.test(value)) return c.json({ error: 'Use an uploaded file or an https link.' }, 400)
+      if (/(Image|Video|Mobile)$/.test(key) || key.startsWith('logo')) {
+        if (value && value !== 'none' && !mediaOk(value)) return c.json({ error: 'Use a file uploaded from the admin.' }, 400)
       }
       if (key === 'announcement' || key === 'brandName' || key === 'brandFullName') {
         if (!value) return c.json({ error: 'Brand name and announcement cannot be empty.' }, 400)
@@ -853,18 +874,25 @@ app.put('/api/admin/settings', async (c) => {
     const hidden = strList(body.hiddenSections, 20)
     next.hiddenSections = HOME_SECTIONS.map((s) => s.id).filter((id) => hidden.includes(id))
   }
-  const file = (v: string) => !v || /^(\/videos\/|\/images\/|\/api\/images\/|\/api\/videos\/|https:\/\/)/.test(v)
+  const file = mediaOk
   if (Array.isArray(body.lookbook)) {
-    const list = body.lookbook.filter(isObject).slice(0, 8).map((l) => ({ title: str(l.title, 80), text: str(l.text, 600), image: str(l.image, 400), link: str(l.link, 300) }))
-    if (list.some((l) => !l.title || !l.image || !file(l.image) || (l.link && !/^(\/(?![\/\\])|https:\/\/)/.test(l.link)))) return c.json({ error: 'Each chapter needs a title and photo. Links start with / or https://.' }, 400)
-    next.lookbook = list
+    const list = body.lookbook.filter(isObject).slice(0, 8).map((l) => ({ title: str(l.title, 80), text: str(l.text, 600), image: str(l.image, 400), imageMobile: str(l.imageMobile, 400), link: str(l.link, 300) }))
+    if (list.some((l) => !l.title || !(l.image || l.imageMobile) || !file(l.image) || !file(l.imageMobile) || (l.link && !/^(\/(?![\/\\])|https:\/\/)/.test(l.link)))) return c.json({ error: 'Each chapter needs a title and a photo or video. Links start with / or https://.' }, 400)
+    next.lookbook = list.map((l) => (l.image ? l : { ...l, image: l.imageMobile, imageMobile: '' }))
   }
   if (Array.isArray(body.stories)) {
-    const list = body.stories.filter(isObject).slice(0, 8).map((t) => ({ name: str(t.name, 80), quote: str(t.quote, 300), videoSrc: str(t.videoSrc, 400), poster: str(t.poster, 400), consent: t.consent === true }))
-    if (list.some((t) => !t.name || !t.videoSrc || !t.consent || !file(t.videoSrc) || !file(t.poster))) return c.json({ error: 'Each story needs a name, video and the customer’s permission.' }, 400)
-    next.stories = list
+    const list = body.stories.filter(isObject).slice(0, 8).map((t) => ({ name: str(t.name, 80), quote: str(t.quote, 300), videoSrc: str(t.videoSrc, 400), mobileVideoSrc: str(t.mobileVideoSrc, 400), poster: str(t.poster, 400), consent: t.consent === true }))
+    if (list.some((t) => !t.name || !(t.videoSrc || t.mobileVideoSrc) || !t.consent || !file(t.videoSrc) || !file(t.mobileVideoSrc) || !file(t.poster))) return c.json({ error: 'Each story needs a name, a video or photo and the customer’s permission.' }, 400)
+    next.stories = list.map((t) => (t.videoSrc ? t : { ...t, videoSrc: t.mobileVideoSrc, mobileVideoSrc: '' }))
   }
-  if ('storyPhotos' in body) next.storyPhotos = strList(body.storyPhotos, 4).filter(file)
+  if ('storyPhotos' in body || 'storyPhotosMobile' in body) {
+    const laptop = urlSlots(body.storyPhotos, 4)
+    const phone = urlSlots(body.storyPhotosMobile, 4)
+    if ([...laptop, ...phone].some((v) => !file(v))) return c.json({ error: 'Store photos must be uploaded from the admin.' }, 400)
+    const kept = laptop.map((l, i) => ({ l: l || phone[i] || '', p: l ? phone[i] || '' : '' })).filter((x) => x.l)
+    next.storyPhotos = kept.map((x) => x.l)
+    next.storyPhotosMobile = kept.some((x) => x.p) ? kept.map((x) => x.p) : []
+  }
   if ('gaId' in body) {
     const v = str(body.gaId, 20)
     if (v && !/^G-[A-Z0-9]+$/.test(v)) return c.json({ error: 'A GA4 ID looks like G-XXXXXXX.' }, 400)
@@ -877,7 +905,7 @@ app.put('/api/admin/settings', async (c) => {
   }
   if ('heroSlides' in body) {
     if (!Array.isArray(body.heroSlides) || body.heroSlides.length > 8) return c.json({ error: 'Add up to 8 hero slides.' }, 400)
-    const media = (v: string) => !v || (/^(\/videos\/|\/images\/|\/api\/images\/|\/api\/videos\/|https:\/\/)/.test(v))
+    const media = mediaOk
     const slides = body.heroSlides.filter(isObject).map((h) => ({
       label: str(h.label, 80),
       title: str(h.title, 80),
@@ -890,16 +918,25 @@ app.put('/api/admin/settings', async (c) => {
       mobilePoster: str(h.mobilePoster, 400),
     }))
     for (const h of slides) {
-      if (!h.title || !h.poster || !h.ctaText) return c.json({ error: 'Every slide needs a title, button text and photo.' }, 400)
+      if (!h.title || !(h.poster || h.videoSrc) || !h.ctaText) return c.json({ error: 'Every slide needs a title, button text and a photo or video.' }, 400)
       if (!/^(\/(?![\/\\])|https:\/\/)/.test(h.ctaLink)) return c.json({ error: 'Slide links must start with / or https://.' }, 400)
-      if (![h.videoSrc, h.mobileVideoSrc, h.poster, h.mobilePoster].every(media)) return c.json({ error: 'Slide photos and videos must be uploads or https links.' }, 400)
+      if (![h.videoSrc, h.mobileVideoSrc, h.poster, h.mobilePoster].every(media)) return c.json({ error: 'Slide photos and videos must be uploaded from the admin.' }, 400)
     }
     next.heroSlides = slides
   }
-  if ('gallery' in body) {
-    const list = strList(body.gallery, 12)
-    if (list.some((src) => !(src.startsWith('/api/images/') || src.startsWith('/images/') || src.startsWith('https://')))) return c.json({ error: 'Gallery images must be uploaded images or https links.' }, 400)
-    next.gallery = list
+  if ('gallery' in body || 'galleryMobile' in body) {
+    // Tiles keep their position (tile 3 stays tile 3), so empty slots stay empty.
+    const laptop = urlSlots(body.gallery, 12)
+    const phone = urlSlots(body.galleryMobile, 12)
+    if ([...laptop, ...phone].some((v) => !file(v))) return c.json({ error: 'Gallery tiles must be uploaded from the admin.' }, 400)
+    const n = Math.max(laptop.length, phone.length)
+    const trim = (arr: string[]) => {
+      const out = Array.from({ length: n }, (_, i) => arr[i] ?? '')
+      while (out.length && !out[out.length - 1]) out.pop()
+      return out
+    }
+    next.gallery = trim(laptop)
+    next.galleryMobile = trim(phone)
   }
   if ('testimonials' in body) {
     if (!Array.isArray(body.testimonials)) return c.json({ error: 'Testimonials must be a list.' }, 400)

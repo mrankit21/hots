@@ -3,6 +3,7 @@ import { ArrowLeft, Check, Heart, MapPin, Minus, Plus, ShieldCheck, ShoppingBag,
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 
+import { isVideoSrc } from '../../shared/media'
 import type { Product as ProductType, Review } from '../../shared/types'
 import { api } from '../lib/api'
 import { discountPct, errorMessage, formatDate, money } from '../lib/format'
@@ -11,6 +12,7 @@ import { useCart } from '../lib/cart'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
 import { useWishlist } from '../lib/wishlist'
+import { Media, pickList, useIsPhone } from '../components/Media'
 import { ProductImage, ProductPlaceholder } from '../components/Placeholder'
 import { ProductCard } from '../components/ProductCard'
 import { Button, Container, Field, Modal, Reveal, Stars, Stepper, inputClass, selectClass, textareaClass } from '../components/ui'
@@ -32,6 +34,7 @@ export function Product() {
   const product = slug ? productBySlug(slug) : undefined
 
   const [view, setView] = useState(0)
+  const phone = useIsPhone()
   const [color, setColor] = useState<string | undefined>(undefined)
   const [size, setSize] = useState<string | undefined>(undefined)
   const [qty, setQty] = useState(1)
@@ -95,8 +98,9 @@ export function Product() {
   const isNewView = product.isNew
   const maxQty = Math.max(1, Math.min(10, product.stock))
   const category = categoryBySlug(product.category)
-  const viewCount = product.images.length || 3
-  const realImage = Boolean(product.images[view])
+  const gallery = pickList(product.images, product.imagesMobile, phone)
+  const viewCount = gallery.length || 3
+  const realImage = Boolean(gallery[view])
   const isLehengaLike = product.sizes.length > 0
   const related = products
     .filter((p) => p.slug !== product.slug)
@@ -217,7 +221,7 @@ export function Product() {
                 onClick={() => setView(i)}
                 className={cx('image-frame relative aspect-[3/4] overflow-hidden rounded-[10px] border-2 transition-colors', view === i ? 'border-ink' : 'border-transparent opacity-75 hover:opacity-100')}
               >
-                {product.images[i] ? <img src={product.images[i]} alt="" className="size-full object-cover" /> : <ProductPlaceholder color={product.colors[0]?.hex} name={product.name} view={i} />}
+                {gallery[i] ? <Media src={gallery[i]} className="size-full object-cover" /> : <ProductPlaceholder color={product.colors[0]?.hex} name={product.name} view={i} />}
               </button>
             ))}
           </div>
@@ -225,9 +229,13 @@ export function Product() {
             <AnimatePresence mode="wait" initial={false}>
               <motion.div key={view} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.3 }} className="absolute inset-0">
                 {realImage ? (
-                  <button type="button" onClick={() => setZoomOpen(true)} className="block size-full cursor-zoom-in" aria-label="Zoom image">
-                    <img src={product.images[view]} alt={product.name} className="size-full object-cover" />
-                  </button>
+                  isVideoSrc(gallery[view]) ? (
+                    <Media src={gallery[view]} alt={product.name} eager className="size-full object-cover" />
+                  ) : (
+                    <button type="button" onClick={() => setZoomOpen(true)} className="block size-full cursor-zoom-in" aria-label="Zoom image">
+                      <Media src={gallery[view]} alt={product.name} eager className="size-full object-cover" />
+                    </button>
+                  )
                 ) : (
                   <ProductImage product={product} index={view} eager />
                 )}
@@ -538,7 +546,7 @@ export function Product() {
           }}
           onClick={() => setZoomOpen(false)}
         >
-          {product.images[view] && <img src={product.images[view]} alt={product.name} className="size-full object-cover transition-transform duration-200" style={{ transform: 'scale(2.2)', transformOrigin: origin }} />}
+          {gallery[view] && !isVideoSrc(gallery[view]) && <img src={gallery[view]} alt={product.name} className="size-full object-cover transition-transform duration-200" style={{ transform: 'scale(2.2)', transformOrigin: origin }} />}
         </div>
         <p className="px-6 py-3 text-center text-[12px] text-muted">Move your cursor over the image to zoom. Click to close.</p>
       </Modal>

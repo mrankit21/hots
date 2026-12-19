@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 import { storyFallbackImage } from '../../../config/homeContent'
 import { useStore } from '../../lib/store'
+import { ResponsiveMedia } from '../Media'
 import { Container, Reveal } from '../ui'
 
 const stats: [string, string][] = [
@@ -25,7 +26,7 @@ export function BrandStory() {
             {/* Offset hairline frame */}
             <div aria-hidden className="absolute -bottom-3 -right-3 left-3 top-3 border border-gold/45 sm:-bottom-6 sm:-right-6 sm:left-6 sm:top-6" />
             <div className="relative aspect-[4/5] overflow-hidden bg-black/30">
-              <img src={image} alt={settings.storyTitle} loading="lazy" draggable={false} className="size-full object-cover" />
+              <ResponsiveMedia laptop={image} phone={settings.storyImageMobile} alt={settings.storyTitle} className="size-full object-cover" />
               <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/35 to-transparent" />
             </div>
           </Reveal>

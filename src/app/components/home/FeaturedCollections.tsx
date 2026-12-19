@@ -3,22 +3,22 @@ import { Link } from 'react-router'
 import type { Category } from '../../../shared/types'
 import { collectionTileFallback, collectionTileImages } from '../../../config/homeContent'
 import { cx } from '../../lib/cx'
+import { Media, useDeviceSrc } from '../Media'
 import { Container, Reveal } from '../ui'
 
 function Tile({ category, index, large }: { category: Category; index: number; large?: boolean }) {
   const preset = collectionTileImages[category.slug]
-  const src = category.image || preset?.image || collectionTileFallback
+  const own = useDeviceSrc(category.image, category.imageMobile)
+  const src = own || preset?.image || collectionTileFallback
   const line = preset?.line ?? category.description
 
   return (
     <Reveal delay={index * 0.07} className={cx('min-h-0', large && 'col-span-2 lg:col-span-1 lg:row-span-2')}>
       <Link to={`/collections/${category.slug}`} className="group relative block size-full overflow-hidden bg-espresso">
         <div className={cx('relative w-full lg:absolute lg:inset-0 lg:aspect-auto lg:h-full', large ? 'aspect-[4/5]' : 'aspect-[3/4]')}>
-          <img
+          <Media
             src={src}
             alt={category.name}
-            loading="lazy"
-            draggable={false}
             className="absolute inset-0 size-full object-cover transition-transform duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
           />
           <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-black/10" />

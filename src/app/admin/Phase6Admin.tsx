@@ -4,7 +4,8 @@ import type { Appointment, ReturnRequest, Settings } from '../../shared/types'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
 import { Button } from '../components/ui'
-import { AdminCard, ImageUploadButton, VideoUploadButton, adminInput } from './parts'
+import { MediaPair } from './MediaPicker'
+import { AdminCard, adminInput } from './parts'
 
 export function AdminCalls() {
   const [list, setList] = useState<Appointment[]>([])
@@ -39,24 +40,46 @@ export function AdminCalls() {
 
 type Row = Record<string, string | boolean>
 
-function ListEditor({ title, rows, blank, onChange }: { title: string; rows: Row[]; blank: Row; onChange: (rows: Row[]) => void }) {
+/** Which text boxes a list row has, and which keys hold its laptop and phone upload. */
+function ListEditor({
+  title,
+  rows,
+  blank,
+  media,
+  mediaTitle,
+  allow,
+  onChange,
+}: {
+  title: string
+  rows: Row[]
+  blank: Row
+  media: { laptop: string; phone: string }
+  mediaTitle: string
+  allow?: ('image' | 'video')[]
+  onChange: (rows: Row[]) => void
+}) {
   const patch = (i: number, p: Row) => onChange(rows.map((r, n) => (n === i ? { ...r, ...p } : r)))
+  const textKeys = Object.keys(blank).filter((k) => k !== media.laptop && k !== media.phone && k !== 'poster')
   return (
     <AdminCard title={title}>
       {rows.map((row, i) => (
-        <div key={i} className="mb-4 grid gap-2 border-b border-line pb-4">
-          {Object.keys(blank).map((k) =>
+        <div key={i} className="mb-4 grid gap-3 border-b border-line pb-4">
+          {textKeys.map((k) =>
             k === 'consent' ? (
               <label key={k} className="flex gap-2 text-[13px]"><input type="checkbox" checked={row[k] === true} onChange={(e) => patch(i, { [k]: e.target.checked })} /> Customer has given permission to publish</label>
             ) : (
-              <input key={k} className={adminInput} placeholder={k} aria-label={k} value={String(row[k] ?? '')} onChange={(e) => patch(i, { [k]: e.target.value })} />
+              <input key={k} className={adminInput} placeholder={k === 'link' ? 'link (page on your site, e.g. /shop)' : k} aria-label={k} value={String(row[k] ?? '')} onChange={(e) => patch(i, { [k]: e.target.value })} />
             ),
           )}
-          <div className="flex flex-wrap gap-2">
-            {'image' in blank && <ImageUploadButton max={1} label="Upload photo" onUploaded={(u) => u[0] && patch(i, { image: u[0] })} />}
-            {'videoSrc' in blank && <VideoUploadButton onUploaded={(url) => patch(i, { videoSrc: url })} />}
-            {'image' in row && row.image ? <Button type="button" size="sm" variant="ghost" onClick={() => patch(i, { image: '' })}>Delete photo</Button> : null}
-            {'videoSrc' in row && row.videoSrc ? <Button type="button" size="sm" variant="ghost" onClick={() => patch(i, { videoSrc: '' })}>Delete video</Button> : null}
+          <MediaPair
+            title={mediaTitle}
+            allow={allow}
+            aspect="aspect-[3/4]"
+            laptop={String(row[media.laptop] ?? '')}
+            phone={String(row[media.phone] ?? '')}
+            onChange={(m) => patch(i, { [media.laptop]: m.laptop, [media.phone]: m.phone })}
+          />
+          <div>
             <Button type="button" size="sm" variant="ghost" onClick={() => onChange(rows.filter((_, n) => n !== i))}>Remove</Button>
           </div>
         </div>
@@ -75,17 +98,28 @@ export function StoryEditors({ draft, set }: { draft: Settings; set: <K extends 
           <input className={adminInput} placeholder="Meta Pixel ID" aria-label="Meta Pixel ID" value={draft.metaPixelId ?? ''} onChange={(e) => set('metaPixelId', e.target.value.trim())} />
         </div>
       </AdminCard>
-      <ListEditor title="Lookbook chapters" rows={(draft.lookbook ?? []) as unknown as Row[]} blank={{ title: '', text: '', image: '', link: '' }} onChange={(r) => set('lookbook', r as unknown as Settings['lookbook'])} />
-      <ListEditor title="Client video stories" rows={(draft.stories ?? []) as unknown as Row[]} blank={{ name: '', quote: '', videoSrc: '', poster: '', consent: false }} onChange={(r) => set('stories', r as unknown as Settings['stories'])} />
-      <AdminCard title="Store photos (up to 4)">
-        <div className="flex flex-wrap items-center gap-3">
-          {(draft.storyPhotos ?? []).map((src) => (
-            <button key={src} type="button" aria-label="Remove photo" onClick={() => set('storyPhotos', draft.storyPhotos?.filter((s) => s !== src))}>
-              <img src={src} alt="" className="size-20 object-cover" />
-              <span className="text-[12px]">Remove</span>
-            </button>
+      <ListEditor title="Lookbook chapters" mediaTitle="Chapter photo or video" media={{ laptop: 'image', phone: 'imageMobile' }} rows={(draft.lookbook ?? []) as unknown as Row[]} blank={{ title: '', text: '', image: '', imageMobile: '', link: '' }} onChange={(r) => set('lookbook', r as unknown as Settings['lookbook'])} />
+      <ListEditor title="Client stories" mediaTitle="Story video or photo" media={{ laptop: 'videoSrc', phone: 'mobileVideoSrc' }} rows={(draft.stories ?? []) as unknown as Row[]} blank={{ name: '', quote: '', videoSrc: '', mobileVideoSrc: '', poster: '', consent: false }} onChange={(r) => set('stories', r as unknown as Settings['stories'])} />
+      <AdminCard title="Store photos (up to 4)" description="Each can be a photo or a video, with separate laptop and phone uploads.">
+        <div className="grid gap-6 sm:grid-cols-2">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="rounded-[10px] border border-line p-4">
+              <MediaPair
+                title={`Store photo ${i + 1}`}
+                aspect="aspect-square"
+                laptop={draft.storyPhotos?.[i] ?? ''}
+                phone={draft.storyPhotosMobile?.[i] ?? ''}
+                onChange={(m) => {
+                  const laptop = Array.from({ length: 4 }, (_, n) => draft.storyPhotos?.[n] ?? '')
+                  const phone = Array.from({ length: 4 }, (_, n) => draft.storyPhotosMobile?.[n] ?? '')
+                  laptop[i] = m.laptop
+                  phone[i] = m.phone
+                  set('storyPhotos', laptop)
+                  set('storyPhotosMobile', phone)
+                }}
+              />
+            </div>
           ))}
-          <ImageUploadButton max={4} label="Upload photos" onUploaded={(u) => set('storyPhotos', [...(draft.storyPhotos ?? []), ...u].slice(0, 4))} />
         </div>
       </AdminCard>
     </>

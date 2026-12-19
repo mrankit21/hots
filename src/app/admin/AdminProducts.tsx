@@ -9,7 +9,8 @@ import { errorMessage, money, slugify } from '../lib/format'
 import { useStore } from '../lib/store'
 import { ProductImage } from '../components/Placeholder'
 import { Button, Field, Modal, Spinner } from '../components/ui'
-import { AdminCard, ImageUploadButton, adminInput, adminTextarea } from './parts'
+import { MediaPair } from './MediaPicker'
+import { AdminCard, adminInput, adminTextarea } from './parts'
 
 const BADGES = ['', 'New', 'Bestseller', 'Limited', 'Low stock', 'Festive Edit']
 
@@ -174,7 +175,7 @@ interface ProductDraft {
   occasions: string[]
   colors: ProductColor[]
   sizes: string
-  images: string[]
+  media: { laptop: string; phone: string }[]
   featured: boolean
   isNew: boolean
   bestseller: boolean
@@ -200,13 +201,12 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
     occasions: product?.occasions ?? [],
     colors: product?.colors.length ? product.colors : [{ name: '', hex: '#a67c3d' }],
     sizes: product?.sizes.join(', ') ?? '',
-    images: product?.images ?? [],
+    media: (product?.images ?? []).map((laptop, i) => ({ laptop, phone: product?.imagesMobile?.[i] ?? '' })),
     featured: product?.featured ?? false,
     isNew: product?.isNew ?? true,
     bestseller: product?.bestseller ?? false,
   }))
   const [slugTouched, setSlugTouched] = useState(Boolean(product))
-  const [urlInput, setUrlInput] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -216,16 +216,6 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
 
   function toggleIn(key: 'collections' | 'occasions', value: string) {
     setDraft((d) => ({ ...d, [key]: d[key].includes(value) ? d[key].filter((v) => v !== value) : [...d[key], value] }))
-  }
-
-  function addUrl() {
-    const url = urlInput.trim()
-    if (!url) return
-    if (!(url.startsWith('https://') || url.startsWith('/images/'))) return setError('Paste an https image link, or upload the file instead.')
-    if (draft.images.length >= 8) return setError('You can add up to 8 images per product.')
-    set('images', [...draft.images, url])
-    setUrlInput('')
-    setError('')
   }
 
   async function submit(e: FormEvent) {
@@ -248,7 +238,8 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
       occasions: draft.occasions,
       colors: draft.colors.filter((c) => c.name.trim()).map((c) => ({ name: c.name.trim(), hex: c.hex })),
       sizes: draft.sizes.split(',').map((s) => s.trim()).filter(Boolean),
-      images: draft.images,
+      images: draft.media.filter((m) => m.laptop || m.phone).map((m) => m.laptop || m.phone),
+      imagesMobile: draft.media.filter((m) => m.laptop || m.phone).map((m) => (m.laptop ? m.phone : '')),
       featured: draft.featured,
       isNew: draft.isNew,
       bestseller: draft.bestseller,
@@ -435,46 +426,33 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           </Button>
         </div>
 
-        {/* Images */}
+        {/* Photos and videos: each one has a laptop upload and a phone upload */}
         <div className="sm:col-span-2">
-          <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Product photos (up to 8)</p>
-          {draft.images.length > 0 ? (
-            <div className="mb-3 flex flex-wrap gap-3">
-              {draft.images.map((src, i) => (
-                <div key={`${src}-${i}`} className="relative aspect-[3/4] w-20 overflow-hidden rounded-[9px] border border-line">
-                  <img src={src} alt={`Product photo ${i + 1}`} className="size-full object-cover" />
-                  <button
-                    type="button"
-                    aria-label="Remove photo"
-                    onClick={() => set('images', draft.images.filter((_, idx) => idx !== i))}
-                    className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-ink/80 text-ivory hover:bg-ink"
-                  >
-                    <X className="size-3" />
-                  </button>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <p className="mb-3 rounded-control bg-surface-2/70 px-3.5 py-2.5 text-[12px] text-muted">No photos yet — the storefront shows an art placeholder in the product’s first colour. Upload real photos to replace it.</p>
+          <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Product photos or videos (up to 8)</p>
+          {draft.media.length === 0 && (
+            <p className="mb-3 rounded-control bg-surface-2/70 px-3.5 py-2.5 text-[12px] text-muted">Nothing uploaded yet — the storefront shows an art placeholder in the product’s first colour. Add a photo or video to replace it.</p>
           )}
-          <div className="flex flex-wrap items-start gap-3">
-            <ImageUploadButton
-              multiple
-              label="Upload photos"
-              max={Math.max(1, 8 - draft.images.length)}
-              onUploaded={(urls) => {
-                if (draft.images.length + urls.length > 8) return setError('You can add up to 8 images per product.')
-                set('images', [...draft.images, ...urls])
-                setError('')
-              }}
-            />
+          <div className="flex flex-col gap-4">
+            {draft.media.map((m, i) => (
+              <div key={i} className="rounded-[10px] border border-line p-4">
+                <MediaPair
+                  title={`Item ${i + 1}${i === 0 ? ' (main)' : ''}`}
+                  aspect="aspect-[3/4]"
+                  laptop={m.laptop}
+                  phone={m.phone}
+                  onChange={(next) => set('media', draft.media.map((x, idx) => (idx === i ? next : x)))}
+                />
+                <Button type="button" variant="ghost" size="sm" className="mt-3" onClick={() => set('media', draft.media.filter((_, idx) => idx !== i))}>
+                  <X /> Remove this item
+                </Button>
+              </div>
+            ))}
           </div>
-          <div className="mt-3 flex gap-2">
-            <input value={urlInput} onChange={(e) => setUrlInput(e.target.value)} placeholder="Or paste an https image link" className={adminInput} />
-            <Button type="button" variant="secondary" size="sm" className="h-10 shrink-0" onClick={addUrl}>
-              Add link
+          {draft.media.length < 8 && (
+            <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => set('media', [...draft.media, { laptop: '', phone: '' }])}>
+              <Plus /> Add photo or video
             </Button>
-          </div>
+          )}
         </div>
 
         <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">

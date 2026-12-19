@@ -7,6 +7,7 @@ import { cx } from '../../lib/cx'
 import { money } from '../../lib/format'
 import { useMediaQuery, usePrefersReducedMotion } from '../../lib/useMediaQuery'
 import { useStore } from '../../lib/store'
+import { isVideoSrc } from '../../../shared/media'
 import { ProductImage } from '../Placeholder'
 
 /**
@@ -38,8 +39,11 @@ export function SignatureCampaign() {
     else v.pause()
   }, [visible, armed, reduced])
 
-  const src = mobile ? cfg.mobileVideoSrc : cfg.videoSrc
-  const poster = settings.bannerImage || (mobile ? cfg.mobilePoster : cfg.poster)
+  // An upload from Admin (photo or video, laptop or phone) replaces the built-in film.
+  const uploaded = (mobile && settings.bannerImageMobile) || settings.bannerImage || ''
+  const uploadedVideo = isVideoSrc(uploaded)
+  const src = uploaded ? (uploadedVideo ? uploaded : '') : mobile ? cfg.mobileVideoSrc : cfg.videoSrc
+  const poster = uploaded ? (uploadedVideo ? (mobile ? cfg.mobilePoster : cfg.poster) : uploaded) : mobile ? cfg.mobilePoster : cfg.poster
   const picks = (products.filter((p) => p.featured).length ? products.filter((p) => p.featured) : products).slice(0, 2)
   const external = /^https?:\/\//.test(cfg.ctaLink)
   const ctaClass =
@@ -49,7 +53,7 @@ export function SignatureCampaign() {
     <section ref={sectionRef} className="relative mt-20 h-[88svh] min-h-[560px] overflow-hidden bg-ink sm:mt-32 lg:h-[92vh]" aria-labelledby="signature-heading">
       <motion.div className="absolute inset-x-0 -inset-y-[8%]" style={reduced ? undefined : { y: shift }}>
         <img src={poster} alt="" draggable={false} loading="lazy" className="absolute inset-0 size-full object-cover" />
-        {armed && (
+        {armed && src && (
           <video
             key={src}
             ref={videoRef}
