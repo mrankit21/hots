@@ -1,16 +1,27 @@
 import { MongoClient, type Db } from 'mongodb'
 
-const DB_NAME = 'hots'
-let client: Promise<MongoClient> | undefined
+export const DEFAULT_DB_NAME = 'hots'
+const clients = new Map<string, Promise<MongoClient>>()
 
-/** One shared connection per server instance, so serverless requests reuse it. */
-export async function getMongo(uri: string | undefined): Promise<Db> {
+/** One shared connection per connection string, so serverless requests reuse it. */
+export async function getMongo(uri: string | undefined, dbName: string = DEFAULT_DB_NAME): Promise<Db> {
   if (!uri) throw new Error('MONGODB_URI is not set.')
-  client ??= new MongoClient(uri, { maxPoolSize: 5, serverSelectionTimeoutMS: 8000, appName: 'hots' } as never).connect().catch((e) => {
-    client = undefined
-    throw e
-  })
-  return (await client).db(DB_NAME)
+  let pending = clients.get(uri)
+  if (!pending) {
+    pending = new MongoClient(uri, { maxPoolSize: 5, appName: 'hots', ...(uri.includes('serverSelectionTimeoutMS') ? {} : { serverSelectionTimeoutMS: 8000 }) } as never).connect().catch((e) => {
+      clients.delete(uri)
+      throw e
+    })
+    clients.set(uri, pending)
+  }
+  return (await pending).db(dbName)
+}
+
+/** Closes every open connection (scripts and tests only). */
+export async function closeMongo(): Promise<void> {
+  const open = [...clients.values()]
+  clients.clear()
+  await Promise.all(open.map(async (p) => (await p.catch(() => null))?.close()))
 }
 
 /** Error text that never contains the connection string or password. */

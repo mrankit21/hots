@@ -1,4 +1,6 @@
-import { toOrder, type Env } from './db'
+import type { Env } from './env'
+import { openStore } from './store/core'
+import { claimNotification, getOrder } from './store/commerce'
 
 export async function sendEmail(env: Env, to: string | undefined, subject: string, text: string): Promise<void> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !to) return
@@ -16,12 +18,10 @@ export async function sendEmail(env: Env, to: string | undefined, subject: strin
 
 /** Sends the order emails once, however many times verify and webhook call it. */
 export async function notifyOrder(env: Env, id: string): Promise<void> {
-  const row = await env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Record<string, unknown>>()
-  if (!row) return
-  const o = toOrder(row as Parameters<typeof toOrder>[0])
-  if (o.status === 'cancelled') return
-  const claim = await env.DB.prepare('INSERT OR IGNORE INTO notified (order_id) VALUES (?)').bind(id).run()
-  if (!claim.meta?.changes) return
+  const db = await openStore(env)
+  const o = await getOrder(db, id)
+  if (!o || o.status === 'cancelled') return
+  if (!(await claimNotification(db, id))) return
   const lines = o.items.map((i) => `${i.qty} x ${i.name}`).join('\n')
   await sendEmail(env, o.email, `Your HOTS order ${o.id}`, `Thank you for your order ${o.id}.\n\n${lines}\n\nTotal: Rs ${o.total}`)
   await sendEmail(env, env.OWNER_EMAIL, `New order ${o.id}`, `${lines}\n\nTotal: Rs ${o.total}`)

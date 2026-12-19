@@ -1,8 +1,12 @@
 // Password login for /admin. The password lives in the ADMIN_PASSWORD secret.
+import type { Db } from 'mongodb'
+
+import { clearFailures, isLocked, recordFailure } from './store/security'
+import { clientIp, requestUrl } from './util'
+
 const enc = new TextEncoder()
 const COOKIE = 'hots_admin'
 const TTL = 7 * 24 * 60 * 60 * 1000
-const fails = new Map<string, { n: number; until: number }>()
 
 async function sign(data: string, secret: string) {
   const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign'])
@@ -11,7 +15,7 @@ async function sign(data: string, secret: string) {
 }
 
 function cookie(req: Request, value: string, maxAge: number) {
-  const secure = new URL(req.url).protocol === 'https:' ? '; Secure' : ''
+  const secure = requestUrl(req).protocol === 'https:' ? '; Secure' : ''
   return `${COOKIE}=${value}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`
 }
 
@@ -23,16 +27,15 @@ export async function isAdminRequest(req: Request, password?: string) {
 }
 
 /** Returns the Set-Cookie value, or an error. Five wrong tries lock that IP for 15 minutes. */
-export async function login(req: Request, given: string, password?: string): Promise<{ cookie: string } | { error: string; status: 401 | 429 | 503 }> {
+export async function login(req: Request, given: string, password: string | undefined, db: Db): Promise<{ cookie: string } | { error: string; status: 401 | 429 | 503 }> {
   if (!password) return { error: 'ADMIN_PASSWORD is not set.', status: 503 }
-  const ip = req.headers.get('cf-connecting-ip') ?? 'local'
-  const f = fails.get(ip)
-  if (f && f.n >= 5 && f.until > Date.now()) return { error: 'Too many attempts. Try again in 15 minutes.', status: 429 }
+  const ip = clientIp(req)
+  if (await isLocked(db, ip)) return { error: 'Too many attempts. Try again in 15 minutes.', status: 429 }
   if ((await sign(given, password)) !== (await sign(password, password))) {
-    fails.set(ip, { n: f && f.until > Date.now() ? f.n + 1 : 1, until: Date.now() + 15 * 60_000 })
+    await recordFailure(db, ip)
     return { error: 'Wrong password.', status: 401 }
   }
-  fails.delete(ip)
+  await clearFailures(db, ip)
   const exp = String(Date.now() + TTL)
   return { cookie: cookie(req, `${exp}.${await sign(exp, password)}`, TTL / 1000) }
 }

@@ -1,4 +1,4 @@
-// First-run catalogue for HOTS — House of the Sarees. The Worker seeds D1 from
+// First-run catalogue for HOTS — House of the Sarees. The server seeds MongoDB from
 // this file when the database is empty. After that, the owner edits everything
 // from the admin dashboard.
 import type { Category, Coupon, Product, Review, Settings } from '../shared/types'

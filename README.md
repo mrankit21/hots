@@ -2,23 +2,26 @@
 
 A premium e-commerce storefront for an Indian ethnic fashion label: handwoven
 sarees and lehengas, with a complete owner admin dashboard. Built on React +
-Vite + Tailwind CSS v4 (storefront) and Hono on Cloudflare Workers with D1
-(database) with password sign-in for the admin.
+Vite + Tailwind CSS v4 (storefront) and a Hono API on Node.js (Vercel or any
+Node host) with MongoDB Atlas (database), ImageKit (photos and videos) and
+password sign-in for the admin.
 
 ## Run it
 
 ```sh
 bun install
-bun run dev        # http://127.0.0.1:5173  (storefront + API + local D1)
-bun run build      # dist/client (assets) + dist/store/index.js (Worker)
+bun run dev        # http://127.0.0.1:5173  (storefront) + API on port 8787
+bun run build      # dist/ (the storefront files)
+bun run start      # production-style: API + dist/ on one port (PORT, default 8787)
 bun run typecheck
-bun test tests
+bun run mongo:check   # tests the MongoDB connection
+bun test tests        # tests run on a throw-away database "hots_test_..."
 ```
 
-Local development config lives in `.dev.vars` (public values only; copy from
-`.dev.vars.example` on a new machine). The Worker binds a local D1 database
-`DB` as configured in `wrangler.jsonc`; the schema and seed catalogue are
-created automatically on the first API request.
+Local configuration lives in `.dev.vars` (copy from `.dev.vars.example`; never
+commit it). `MONGODB_URI` is required. The indexes and the demo catalogue are
+created on the first request; deleting the demo products later does not bring
+them back.
 
 ## Storefront
 
@@ -43,7 +46,7 @@ are computed on the server.
 
 Sign in with the ADMIN_PASSWORD secret. Customers do not sign in.
 the store (button: “Become the store owner”); after that only the owner can
-open the dashboard. Everything is stored in D1 and goes live on the storefront
+open the dashboard. Everything is stored in MongoDB and goes live on the storefront
 as soon as you save.
 
 - **Overview** — revenue, orders, customers, products, 7-day sales chart, top
@@ -68,12 +71,13 @@ photos in **Admin → Products** (or **Website content**), products and banners
 show zari-inspired art placeholders in the product's own colour. No stock
 photos are used.
 
-## Media storage (R2)
+## Media storage (ImageKit)
 
-Create a bucket (`npx wrangler r2 bucket create hots-media`) and uncomment
-`r2_buckets` in `wrangler.jsonc`. New photos then go to R2 and the hero editor
-can upload MP4/WebM videos (up to 25 MB). Without it, photos stay in D1 and
-video upload is disabled. Photos uploaded earlier keep working from D1.
+Set `IMAGEKIT_PRIVATE_KEY`. Admin photo and video uploads then go to ImageKit
+(`/hots/images`, `/hots/videos`). Without the key, photos are kept in MongoDB
+(fine for local work) and video upload is off; paste a video link instead.
+On Vercel a request body is limited to 4.5 MB, so upload large videos in the
+ImageKit dashboard and paste the link.
 
 ## Collection pages
 
@@ -85,8 +89,8 @@ one in Admin → Categories, then tick it on the products that belong to it.
 Online payments are already wired end to end (order creation, checkout.js,
 signature verification). To switch them on:
 
-1. Add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` as Worker secrets
-   (Sites → Secrets on Freebuff Sites, or `.dev.vars` locally).
+1. Add `RAZORPAY_KEY_ID` and `RAZORPAY_KEY_SECRET` as environment variables
+   (Vercel project settings, or `.dev.vars` locally).
 2. Tick “Online payments (Razorpay)” in **Admin → Website content**.
 
 Until then, checkout offers Cash on Delivery only.
@@ -102,24 +106,29 @@ as cancelled **and** paid needs a refund.
 
 - Only /admin needs sign-in (ADMIN_PASSWORD). Shoppers check out and review as guests.
 
-## Deploy with Freebuff Sites
+## Deploy (Vercel)
 
-`site.json` holds the Sites project id. The project already has D1 (`DB`)
-storage.
+`vercel.json` routes `/api/*`, `/sitemap.xml`, `/robots.txt` and `/product/*`
+to `api/index.ts`; everything else is the built storefront (`dist`). Set the
+environment variables from `.dev.vars.example` in the Vercel project. The daily
+cron job calls `/api/cron/expire` (set `CRON_SECRET`); unpaid online orders are
+also cancelled on every checkout and every Admin → Orders load.
 
 ## Where things live
 
-- `src/shared/types.ts` — types shared by the storefront and the Worker.
+- `src/shared/types.ts` — types shared by the storefront and the API.
 - `src/data/seed.ts` — first-run catalogue, coupons, reviews and default site
   settings.
 - `src/worker/index.ts` — Hono routes (storefront, account, admin, orders,
-  Razorpay); `src/worker/db.ts` — schema, seeding and queries.
+  Razorpay); `src/worker/store/` — MongoDB collections, indexes, seed and
+  queries. `server/` — Node server for local and non-Vercel hosting; `api/` —
+  Vercel entry.
 - `src/app/` — React app: `pages/`, `admin/`, `components/`, `lib/`
   (`store`, `cart`, `wishlist`, `auth`, `api`, `image`, `seo`).
 - `src/data/pages.ts` — FAQ, policy and size-guide content.
 
 ## Phase 7 setup
-Set these as Worker secrets (`npx wrangler secret put NAME`). Each feature stays off until its values exist.
+Set these as environment variables. Each feature stays off until its values exist.
 - Razorpay live: RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET
 - Email (Resend, verified domain): RESEND_API_KEY, EMAIL_FROM, OWNER_EMAIL
 - Shiprocket API user: SHIPROCKET_EMAIL, SHIPROCKET_PASSWORD, PICKUP_PINCODE

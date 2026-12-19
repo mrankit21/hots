@@ -1,12 +1,29 @@
 # Copy to .dev.vars for local development. Never commit .dev.vars.
+# On Vercel / any host, set the same names as environment variables.
+
+# MongoDB Atlas connection string (Database > Connect > Drivers). Required.
+MONGODB_URI=
+# Database name inside the cluster. Defaults to "hots".
+# MONGODB_DB=hots
+
+# Password for /admin. Use a long, unique one in production.
 ADMIN_PASSWORD=
-# ImageKit private key (Dashboard > Developer options). Uploads go to ImageKit when set.
+
+# ImageKit private key (Dashboard > Developer options). Photos and videos upload to ImageKit when set.
 IMAGEKIT_PRIVATE_KEY=
 
-# Optional: enable Razorpay online payments (set these in Sites -> Secrets too)
+# Protects /api/cron/expire (Vercel sends it automatically to cron jobs). Use a long random value.
+# CRON_SECRET=
+
+# Optional: online payments
 # RAZORPAY_KEY_ID=
 # RAZORPAY_KEY_SECRET=
 # RAZORPAY_WEBHOOK_SECRET=
 
-# Admin password for /admin. Use a long, unique one in production.
-# ADMIN_PASSWORD=
+# Optional: order emails (Resend, verified domain) and Shiprocket
+# RESEND_API_KEY=
+# EMAIL_FROM=
+# OWNER_EMAIL=
+# SHIPROCKET_EMAIL=
+# SHIPROCKET_PASSWORD=
+# PICKUP_PINCODE=

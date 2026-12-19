@@ -5,17 +5,32 @@ import { Hono, type Context } from 'hono'
 import type { ContentfulStatusCode } from 'hono/utils/http-status'
 import { bodyLimit } from 'hono/body-limit'
 
-import { ensureDb, getProduct, listCategories, listProducts, loadSettings, saveSettings, toCoupon, toOrder, toReview, validSlug, type Env } from './db'
+import type { Db } from 'mongodb'
+
 import { isAdminRequest, login, logoutCookie } from './adminAuth'
-import type { AdminStats, Coupon, Order, OrderItem, OrderStatus, Product, Settings } from '../shared/types'
+import type { Env } from './env'
+import type { Coupon, Order, OrderItem, OrderStatus, Product, Settings } from '../shared/types'
 import { ORDER_STATUSES } from '../shared/types'
-import { expirePendingOrders, markPaid } from './payments'
-import { MAX_VIDEO_BYTES, serveObject, videoType } from './media'
+import { safeMessage } from './mongo'
+import { MAX_VIDEO_BYTES, videoType } from './media'
+import * as catalogue from './store/catalogue'
+import * as commerce from './store/commerce'
+import { openStore } from './store/core'
+import { requestUrl, validSlug } from './util'
 
 type Ctx = Context<{ Bindings: Env }>
-type Row = Record<string, unknown>
-
 const app = new Hono<{ Bindings: Env }>()
+
+/** Opens MongoDB (connection, indexes, first-run data) for this request. */
+const getDb = (c: Ctx): Promise<Db> => openStore(c.env)
+
+// Secrets come from environment variables. Values passed in explicitly (tests) win.
+app.use('*', async (c, next) => {
+  c.env = { ...(typeof process !== 'undefined' ? (process.env as Env) : {}), ...(c.env ?? {}) } as Env
+  // Without a built-in file server (Vercel), page templates come from the site's own /index.html.
+  c.env.ASSETS ??= { fetch: (req) => fetch(new URL('/index.html', requestUrl(req))) }
+  return next()
+})
 
 /* ------------------------------ middleware ------------------------------ */
 
@@ -34,7 +49,7 @@ app.use('/api/*', async (c, next) => {
 
 function sameOrigin(c: Ctx): boolean {
   const origin = c.req.header('origin')
-  return Boolean(origin) && (origin === new URL(c.req.url).origin || origin === c.env.APP_ORIGIN)
+  return Boolean(origin) && (origin === requestUrl(c.req.raw).origin || origin === c.env.APP_ORIGIN)
 }
 
 function noStore(c: Ctx, body: unknown, status: ContentfulStatusCode = 200) {
@@ -85,11 +100,6 @@ function couponDiscount(coupon: Coupon, subtotal: number): number {
   return Math.min(subtotal, Math.max(0, coupon.value))
 }
 
-async function findCoupon(db: D1Database, code: string): Promise<Coupon | null> {
-  const row = await db.prepare('SELECT * FROM coupons WHERE code = ?').bind(code.trim().toUpperCase()).first<Row>()
-  return row ? toCoupon(row) : null
-}
-
 function decodeBase64(b64: string): Uint8Array {
   const bin = atob(b64)
   const bytes = new Uint8Array(bin.length)
@@ -109,32 +119,39 @@ function smtpSafe(v: string) {
 
 /* ------------------------------ health & storefront data ------------------------------ */
 
-app.get('/api/health', (c) => c.json({ ok: true }))
+app.get('/api/health', async (c) => {
+  // ?db=1 also checks the database connection (it never returns connection details).
+  if (c.req.query('db') !== '1') return c.json({ ok: true })
+  try {
+    await (await getDb(c)).command({ ping: 1 })
+    return c.json({ ok: true, database: 'connected' })
+  } catch {
+    return c.json({ ok: false, database: 'unreachable' }, 503)
+  }
+})
+
+/** Releases stock held by abandoned online payments. Called by the hosting cron job. */
+app.get('/api/cron/expire', async (c) => {
+  const secret = c.env.CRON_SECRET
+  if (!secret || c.req.header('authorization') !== `Bearer ${secret}`) return c.json({ error: 'Not allowed.' }, 401)
+  return c.json({ expired: await commerce.expirePendingOrders(await getDb(c)) })
+})
 
 app.get('/api/store', async (c) => {
-  await ensureDb(c.env.DB)
-  const [settings, categories, products] = await Promise.all([loadSettings(c.env.DB), listCategories(c.env.DB), listProducts(c.env.DB)])
+  const db = await getDb(c)
+  const [settings, categories, products] = await Promise.all([catalogue.loadSettings(db), catalogue.listCategories(db), catalogue.listProducts(db)])
   return c.json({ settings, categories, products })
 })
 
 app.get('/api/config', async (c) => {
-  await ensureDb(c.env.DB)
-  const settings = await loadSettings(c.env.DB)
+  const settings = await catalogue.loadSettings(await getDb(c))
   const razorpay = Boolean(settings.razorpayEnabled && c.env.RAZORPAY_KEY_ID && c.env.RAZORPAY_KEY_SECRET)
   return c.json({ razorpay, cod: settings.codEnabled })
 })
 
-app.get('/api/videos/:id', async (c) => {
-  const res = c.env.MEDIA && (await serveObject(c.env.MEDIA, `video/${c.req.param('id')}`, c.req.header('range')))
-  return res || c.json({ error: 'Video not found.' }, 404)
-})
-
 app.get('/api/images/:id', async (c) => {
-  if (c.env.MEDIA) {
-    const stored = await serveObject(c.env.MEDIA, `img/${c.req.param('id')}`)
-    if (stored) return stored
-  }
-  const row = await c.env.DB.prepare('SELECT mime, data FROM images WHERE id = ?').bind(c.req.param('id')).first<{ mime: string; data: string }>()
+  // Only used for photos saved to MongoDB when ImageKit is not set up.
+  const row = await catalogue.getImage(await getDb(c), c.req.param('id'))
   if (!row) return c.json({ error: 'Image not found.' }, 404)
   try {
     const bytes = decodeBase64(row.data)
@@ -144,6 +161,7 @@ app.get('/api/images/:id', async (c) => {
         'Content-Type': row.mime,
         'Content-Length': String(bytes.byteLength),
         'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
       },
     })
   } catch {
@@ -152,19 +170,16 @@ app.get('/api/images/:id', async (c) => {
 })
 
 app.get('/api/products/:slug/reviews', async (c) => {
-  await ensureDb(c.env.DB)
-  const { results } = await c.env.DB.prepare("SELECT * FROM reviews WHERE product_slug = ? AND status = 'approved' ORDER BY created_at DESC LIMIT 50").bind(c.req.param('slug')).all<Row>()
-  return c.json({ reviews: results.map(toReview) })
+  return c.json({ reviews: await catalogue.listApprovedReviews(await getDb(c), c.req.param('slug')) })
 })
 
 app.post('/api/coupons/validate', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
-  await ensureDb(c.env.DB)
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const code = str(body?.code, 40)
   const subtotal = Math.max(0, int(body?.subtotal))
   if (!code) return c.json({ error: 'Enter a coupon code.' }, 400)
-  const coupon = await findCoupon(c.env.DB, code)
+  const coupon = await catalogue.findCoupon(await getDb(c), code)
   if (!coupon || !coupon.active) return c.json({ error: 'This coupon code is not valid.' }, 400)
   if (coupon.expiresAt && coupon.expiresAt < Date.now()) return c.json({ error: 'This coupon has expired.' }, 400)
   if (subtotal < coupon.minSubtotal) return c.json({ error: `Add items worth ₹${coupon.minSubtotal.toLocaleString('en-IN')} or more to use this code.` }, 400)
@@ -174,12 +189,8 @@ app.post('/api/coupons/validate', async (c) => {
 app.post('/api/newsletter', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!emailOk(body?.email)) return c.json({ error: 'Enter a valid email address.' }, 400)
-  try {
-    await c.env.DB.prepare('INSERT OR IGNORE INTO newsletter (email, created_at) VALUES (?, ?)').bind(body.email.trim().toLowerCase(), Date.now()).run()
-  } catch {
-    /* table missing in unit tests without a database binding */
-  }
-  return c.json({ ok: true, demo: true })
+  await catalogue.addSubscriber(await getDb(c), body.email.trim().toLowerCase())
+  return c.json({ ok: true })
 })
 
 /* ------------------------------ orders ------------------------------ */
@@ -226,16 +237,15 @@ app.post('/api/orders', async (c) => {
   if (!address.line1 || !address.city || !address.state || !pincodeOk(address.pincode)) return c.json({ error: 'Enter a complete delivery address with a valid 6-digit PIN code.' }, 400)
   const paymentMethod = body.paymentMethod === 'razorpay' ? 'razorpay' : 'cod'
 
-  await ensureDb(c.env.DB)
-  const settings = await loadSettings(c.env.DB)
+  const db = await getDb(c)
+  const settings = await catalogue.loadSettings(db)
   if (paymentMethod === 'cod' && !settings.codEnabled) return c.json({ error: 'Cash on Delivery is not available right now.' }, 400)
 
   // Load products and check stock.
-  const db = c.env.DB
-  await expirePendingOrders(db)
+  await commerce.expirePendingOrders(db)
   const productRows: Product[] = []
   for (const item of items) {
-    const product = await getProduct(db, item.slug)
+    const product = await catalogue.getProduct(db, item.slug)
     if (!product) return c.json({ error: 'One of the items in your bag is no longer available.' }, 400)
     if (product.stock < item.qty) return c.json({ error: `${product.name} has only ${product.stock} left in stock.` }, 409)
     if (item.size && product.sizes.length && !product.sizes.includes(item.size)) return c.json({ error: `Size ${item.size} is not available for ${product.name}.` }, 400)
@@ -261,7 +271,7 @@ app.post('/api/orders', async (c) => {
   let couponCode: string | null = null
   const rawCoupon = str(body.couponCode, 40).toUpperCase()
   if (rawCoupon) {
-    const coupon = await findCoupon(db, rawCoupon)
+    const coupon = await catalogue.findCoupon(db, rawCoupon)
     if (!coupon || !coupon.active) return c.json({ error: 'This coupon code is not valid.' }, 400)
     if (coupon.expiresAt && coupon.expiresAt < Date.now()) return c.json({ error: 'This coupon has expired.' }, 400)
     if (subtotal < coupon.minSubtotal) return c.json({ error: 'Your order does not meet the minimum for this coupon.' }, 400)
@@ -294,27 +304,27 @@ app.post('/api/orders', async (c) => {
   const paymentStatus: Order['paymentStatus'] = paymentMethod === 'cod' ? 'cod' : 'pending'
   const history = [{ status, at: now }]
 
-  const stmts = [
-    ...items.map((it) => db.prepare('UPDATE products SET stock = stock - ? WHERE slug = ? AND stock >= ?').bind(it.qty, it.slug, it.qty)),
-    db
-      .prepare(
-        'INSERT INTO orders (id, user_sub, email, phone, name, address, items, subtotal, discount, shipping, total, coupon_code, payment_method, payment_status, status, history, razorpay_order_id, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      )
-      .bind(id, null, body.email.trim().toLowerCase(), phone, name, JSON.stringify(address), JSON.stringify(orderItems), subtotal, discount, shipping, total, couponCode, paymentMethod, paymentStatus, status, JSON.stringify(history), razorpayOrder?.id ?? null, now, now),
-    ...(couponCode ? [db.prepare('UPDATE coupons SET used = used + 1 WHERE code = ?').bind(couponCode)] : []),
-  ]
-  const results = await db.batch(stmts)
-  // Verify stock decrements (D1 batch rolls back only on errors, not zero-row updates).
-  const failed = results.slice(0, items.length).some((r) => (r.meta?.changes ?? 0) !== 1)
-  if (failed) {
-    // Compensate: remove the order, restore stock that was taken and roll back coupon count.
-    await db.prepare('DELETE FROM orders WHERE id = ?').bind(id).run()
-    for (let i = 0; i < items.length; i++) {
-      if ((results[i].meta?.changes ?? 0) === 1) await db.prepare('UPDATE products SET stock = stock + ? WHERE slug = ?').bind(items[i].qty, items[i].slug).run()
-    }
-    if (couponCode) await db.prepare('UPDATE coupons SET used = MAX(0, used - 1) WHERE code = ?').bind(couponCode).run()
-    return c.json({ error: 'One of the items in your bag just went out of stock. Please review your bag.' }, 409)
-  }
+  // Reserves stock, saves the order and counts the coupon; undoes everything if an item just sold out.
+  const placed = await commerce.placeOrder(db, {
+    id,
+    email: body.email.trim().toLowerCase(),
+    phone,
+    name,
+    address,
+    items: orderItems,
+    subtotal,
+    discount,
+    shipping,
+    total,
+    couponCode,
+    paymentMethod,
+    paymentStatus,
+    status,
+    history,
+    razorpayOrderId: razorpayOrder?.id ?? null,
+    createdAt: now,
+  })
+  if (!placed) return c.json({ error: 'One of the items in your bag just went out of stock. Please review your bag.' }, 409)
 
   if (paymentMethod === 'cod') await notifyOrder(c.env, id)
 
@@ -331,23 +341,22 @@ app.post('/api/orders', async (c) => {
 
 app.post('/api/orders/:id/verify', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
-  await ensureDb(c.env.DB)
+  const db = await getDb(c)
   const id = c.req.param('id')
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!isObject(body)) return c.json({ error: 'Missing payment details.' }, 400)
-  const orderRow = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Row>()
-  if (!orderRow) return c.json({ error: 'Order not found.' }, 404)
-  const order = toOrder(orderRow)
+  const order = await commerce.getOrder(db, id)
+  if (!order) return c.json({ error: 'Order not found.' }, 404)
   const razorpayOrderId = str(body.razorpay_order_id, 80)
   const paymentId = str(body.razorpay_payment_id, 80)
   const signature = str(body.razorpay_signature, 200)
   if (!c.env.RAZORPAY_KEY_SECRET || !razorpayOrderId || !paymentId || !signature) return c.json({ error: 'Payment could not be verified.' }, 400)
   // The signature must be for the Razorpay order created for THIS store order.
-  const storedId = String(orderRow.razorpay_order_id ?? '')
+  const storedId = order.razorpayOrderId ?? ''
   if (!storedId || razorpayOrderId !== storedId) return c.json({ error: 'Payment does not belong to this order.' }, 400)
   const expected = await hmacHex(c.env.RAZORPAY_KEY_SECRET, `${storedId}|${paymentId}`)
   if (expected !== signature) return c.json({ error: 'Payment signature did not match.' }, 400)
-  await markPaid(c.env.DB, order.id)
+  await commerce.markPaid(db, order.id)
   await notifyOrder(c.env, order.id)
   return c.json({ ok: true })
 })
@@ -366,24 +375,23 @@ app.post('/api/razorpay/webhook', async (c) => {
   }
   const payment = event?.payload?.payment?.entity
   if ((event?.event === 'payment.captured' || event?.event === 'order.paid') && payment?.order_id && payment.status === 'captured') {
-    await ensureDb(c.env.DB)
-    const row = await c.env.DB.prepare('SELECT id, total FROM orders WHERE razorpay_order_id = ?').bind(payment.order_id).first<{ id: string; total: number }>()
+    const db = await getDb(c)
+    const row = await commerce.findOrderByRazorpayId(db, payment.order_id)
     if (row && payment.currency === 'INR' && payment.amount === Number(row.total) * 100) {
-      await markPaid(c.env.DB, String(row.id))
-      await notifyOrder(c.env, String(row.id))
+      await commerce.markPaid(db, row.id)
+      await notifyOrder(c.env, row.id)
     }
   }
   return c.json({ ok: true })
 })
 
 app.get('/api/orders/track', async (c) => {
-  await ensureDb(c.env.DB)
   const id = str(c.req.query('id'), 40).toUpperCase()
   const contact = smtpSafe(str(c.req.query('contact'), 200)).toLowerCase()
   if (!id || !contact) return c.json({ error: 'Enter your order ID and the email or phone used at checkout.' }, 400)
-  const row = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Row>()
-  if (!row) return c.json({ error: 'We could not find an order with that ID.' }, 404)
-  const order = toOrder(row)
+  const found = await commerce.getOrder(await getDb(c), id)
+  if (!found) return c.json({ error: 'We could not find an order with that ID.' }, 404)
+  const order = commerce.publicOrder(found)
   const contactMatch = order.email.toLowerCase() === contact || order.phone.replace(/\s/g, '').toLowerCase() === contact.replace(/\s/g, '')
   if (!contactMatch) return c.json({ error: 'The email or phone does not match this order.' }, 404)
   return c.json({
@@ -411,7 +419,6 @@ app.get('/api/orders/track', async (c) => {
 
 app.post('/api/reviews', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
-  await ensureDb(c.env.DB)
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!isObject(body)) return c.json({ error: 'Check your review and try again.' }, 400)
   const slug = str(body.slug, 90)
@@ -420,11 +427,11 @@ app.post('/api/reviews', async (c) => {
   const title = str(body.title, 120)
   const text = str(body.body, 1500)
   if (!slug || !name || rating < 1 || rating > 5 || text.length < 10) return c.json({ error: 'Add your name, a rating and a short review (at least 10 characters).' }, 400)
-  if (!(await getProduct(c.env.DB, slug))) return c.json({ error: 'Product not found.' }, 404)
+  const db = await getDb(c)
+  if (!(await catalogue.getProduct(db, slug))) return c.json({ error: 'Product not found.' }, 404)
   // Guests can post, so cap the moderation queue per product to limit spam.
-  const q = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM reviews WHERE product_slug = ? AND status = 'pending'").bind(slug).first<{ n: number }>()
-  if ((q?.n ?? 0) >= 20) return c.json({ error: 'Too many reviews are waiting for approval. Please try later.' }, 429)
-  await c.env.DB.prepare('INSERT INTO reviews (id, product_slug, user_sub, name, rating, title, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)').bind(crypto.randomUUID(), slug, null, name, rating, title, text, 'pending', Date.now()).run()
+  if ((await catalogue.countPendingReviews(db, slug)) >= 20) return c.json({ error: 'Too many reviews are waiting for approval. Please try later.' }, 429)
+  await catalogue.createReview(db, crypto.randomUUID(), { productSlug: slug, name, rating, title, body: text })
   return noStore(c, { ok: true, message: 'Thank you! Your review will appear after it is approved.' })
 })
 
@@ -434,9 +441,8 @@ app.get('/api/admin/me', async (c) => noStore(c, { isAdmin: await isAdminRequest
 
 app.post('/api/admin/login', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
-  await ensureDb(c.env.DB)
   const body = await c.req.json().catch(() => null)
-  const res = await login(c.req.raw, str((body as { password?: unknown } | null)?.password, 200), c.env.ADMIN_PASSWORD)
+  const res = await login(c.req.raw, str((body as { password?: unknown } | null)?.password, 200), c.env.ADMIN_PASSWORD, await getDb(c))
   if ('error' in res) return c.json({ error: res.error }, res.status)
   c.header('Set-Cookie', res.cookie)
   return noStore(c, { ok: true })
@@ -452,16 +458,17 @@ app.get('/api/admin/launch-check', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
   const e = c.env
-  const s = await loadSettings(e.DB)
-  const products = await listProducts(e.DB)
+  const db = await getDb(c)
+  const s = await catalogue.loadSettings(db)
+  const products = await catalogue.listProducts(db)
   const noPhoto = products.filter((p) => p.images.length === 0).length
   const key = e.RAZORPAY_KEY_ID ?? ''
   const checks = [
     { label: 'Every product has a photo', ok: products.length > 0 && noPhoto === 0, hint: `${noPhoto} products without photos` },
     { label: 'WhatsApp number saved', ok: Boolean(s.whatsappNumber), hint: 'Website content' },
-    { label: 'Razorpay live key and webhook secret', ok: key.startsWith('rzp_live_') && Boolean(e.RAZORPAY_KEY_SECRET && e.RAZORPAY_WEBHOOK_SECRET), hint: key.startsWith('rzp_test_') ? 'Still on test key' : 'Worker secrets' },
+    { label: 'Razorpay live key and webhook secret', ok: key.startsWith('rzp_live_') && Boolean(e.RAZORPAY_KEY_SECRET && e.RAZORPAY_WEBHOOK_SECRET), hint: key.startsWith('rzp_test_') ? 'Still on test key' : 'Server secrets' },
     { label: 'Order emails', ok: Boolean(e.RESEND_API_KEY && e.EMAIL_FROM && e.OWNER_EMAIL), hint: 'Resend secrets and OWNER_EMAIL' },
-    { label: 'Shiprocket', ok: Boolean(e.SHIPROCKET_EMAIL && e.SHIPROCKET_PASSWORD && e.PICKUP_PINCODE), hint: 'Worker secrets' },
+    { label: 'Shiprocket', ok: Boolean(e.SHIPROCKET_EMAIL && e.SHIPROCKET_PASSWORD && e.PICKUP_PINCODE), hint: 'Server secrets' },
     { label: 'Google Analytics ID', ok: Boolean(s.gaId), hint: 'Website content' },
   ]
   return noStore(c, { checks })
@@ -470,46 +477,7 @@ app.get('/api/admin/launch-check', async (c) => {
 app.get('/api/admin/stats', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const db = c.env.DB
-  const [ordersRes, productCount, customerRow, profilesCount, lowStockRes] = await Promise.all([
-    db.prepare('SELECT * FROM orders ORDER BY created_at DESC').bind().all<Row>(),
-    db.prepare('SELECT COUNT(*) AS n FROM products').first<{ n: number }>(),
-    db.prepare('SELECT COUNT(DISTINCT email) AS n FROM orders').first<{ n: number }>(),
-    db.prepare('SELECT COUNT(*) AS n FROM profiles').first<{ n: number }>(),
-    db.prepare('SELECT slug, name, stock FROM products WHERE stock <= 5 ORDER BY stock ASC LIMIT 6').all<{ slug: string; name: string; stock: number }>(),
-  ])
-  const orders = ordersRes.results.map(toOrder)
-  const live = orders.filter((o) => o.status !== 'cancelled')
-  const topMap = new Map<string, { slug: string; name: string; qty: number; revenue: number }>()
-  for (const o of live) {
-    for (const it of o.items) {
-      const cur = topMap.get(it.slug) ?? { slug: it.slug, name: it.name, qty: 0, revenue: 0 }
-      cur.qty += it.qty
-      cur.revenue += it.price * it.qty
-      topMap.set(it.slug, cur)
-    }
-  }
-  const days: { day: string; revenue: number; orders: number }[] = []
-  for (let i = 6; i >= 0; i--) {
-    const d = new Date()
-    d.setHours(0, 0, 0, 0)
-    d.setDate(d.getDate() - i)
-    const key = d.toISOString().slice(0, 10)
-    const dayOrders = live.filter((o) => new Date(o.createdAt).toISOString().slice(0, 10) === key)
-    days.push({ day: key, revenue: dayOrders.reduce((n, o) => n + o.total, 0), orders: dayOrders.length })
-  }
-  const stats: AdminStats = {
-    revenue: live.reduce((n, o) => n + o.total, 0),
-    orders: orders.length,
-    customers: Math.max(customerRow?.n ?? 0, profilesCount?.n ?? 0),
-    products: productCount?.n ?? 0,
-    pendingOrders: orders.filter((o) => ['placed', 'confirmed', 'packed'].includes(o.status)).length,
-    lowStock: lowStockRes.results,
-    recentOrders: orders.slice(0, 6),
-    salesByDay: days,
-    topProducts: [...topMap.values()].sort((a, b) => b.revenue - a.revenue).slice(0, 5),
-  }
-  return noStore(c, { stats })
+  return noStore(c, { stats: await commerce.dashboardStats(await getDb(c)) })
 })
 
 /* ----- admin: products ----- */
@@ -569,7 +537,7 @@ function parseProductBody(body: unknown): { value: Omit<Product, 'id' | 'created
 app.get('/api/admin/products', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  return noStore(c, { products: await listProducts(c.env.DB) })
+  return noStore(c, { products: await catalogue.listProducts(await getDb(c)) })
 })
 
 app.post('/api/admin/products', async (c) => {
@@ -579,45 +547,32 @@ app.post('/api/admin/products', async (c) => {
   const parsed = parseProductBody(body)
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const p = parsed.value
-  const db = c.env.DB
-  const exists = await db.prepare('SELECT id FROM products WHERE slug = ?').bind(p.slug).first()
-  if (exists) return c.json({ error: 'A product with this slug already exists.' }, 409)
-  const now = Date.now()
-  await db
-    .prepare(
-      'INSERT INTO products (id, slug, name, description, fabric, care, price, compare_at, category, collections, occasions, colors, sizes, images, stock, badge, featured, is_new, bestseller, created_at, updated_at, weave, ready_to_ship) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-    )
-    .bind(`prd-${crypto.randomUUID().slice(0, 8)}`, p.slug, p.name, p.description, p.fabric, p.care, p.price, p.compareAt ?? null, p.category, JSON.stringify(p.collections), JSON.stringify(p.occasions), JSON.stringify(p.colors), JSON.stringify(p.sizes), JSON.stringify(p.images), p.stock, p.badge ?? null, p.featured ? 1 : 0, p.isNew ? 1 : 0, p.bestseller ? 1 : 0, now, now, p.weave, p.readyToShip ? 1 : 0)
-    .run()
-  return noStore(c, { product: await getProduct(db, p.slug) }, 201)
+  const db = await getDb(c)
+  if (!(await catalogue.createProduct(db, `prd-${crypto.randomUUID().slice(0, 8)}`, p))) return c.json({ error: 'A product with this slug already exists.' }, 409)
+  return noStore(c, { product: await catalogue.getProduct(db, p.slug) }, 201)
 })
 
 app.put('/api/admin/products/:id', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  const db = c.env.DB
-  const existing = await db.prepare('SELECT * FROM products WHERE id = ?').bind(c.req.param('id')).first<Row>()
-  if (!existing) return c.json({ error: 'Product not found.' }, 404)
+  const db = await getDb(c)
+  const id = c.req.param('id')
+  if (!(await catalogue.productExists(db, id))) return c.json({ error: 'Product not found.' }, 404)
   const body = await c.req.json<unknown>().catch(() => null)
   const parsed = parseProductBody(body)
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const p = parsed.value
-  const clash = await db.prepare('SELECT id FROM products WHERE slug = ? AND id != ?').bind(p.slug, c.req.param('id')).first()
-  if (clash) return c.json({ error: 'Another product already uses this slug.' }, 409)
-  await db
-    .prepare(
-      'UPDATE products SET slug = ?, name = ?, description = ?, fabric = ?, care = ?, price = ?, compare_at = ?, category = ?, collections = ?, occasions = ?, colors = ?, sizes = ?, images = ?, stock = ?, badge = ?, featured = ?, is_new = ?, bestseller = ?, weave = ?, ready_to_ship = ?, updated_at = ? WHERE id = ?',
-    )
-    .bind(p.slug, p.name, p.description, p.fabric, p.care, p.price, p.compareAt ?? null, p.category, JSON.stringify(p.collections), JSON.stringify(p.occasions), JSON.stringify(p.colors), JSON.stringify(p.sizes), JSON.stringify(p.images), p.stock, p.badge ?? null, p.featured ? 1 : 0, p.isNew ? 1 : 0, p.bestseller ? 1 : 0, p.weave, p.readyToShip ? 1 : 0, Date.now(), c.req.param('id'))
-    .run()
-  return noStore(c, { product: await getProduct(db, p.slug) })
+  if (await catalogue.productSlugTaken(db, p.slug, id)) return c.json({ error: 'Another product already uses this slug.' }, 409)
+  const result = await catalogue.updateProduct(db, id, p)
+  if (result === 'slug-taken') return c.json({ error: 'Another product already uses this slug.' }, 409)
+  if (result === 'missing') return c.json({ error: 'Product not found.' }, 404)
+  return noStore(c, { product: await catalogue.getProduct(db, p.slug) })
 })
 
 app.delete('/api/admin/products/:id', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  const res = await c.env.DB.prepare('DELETE FROM products WHERE id = ?').bind(c.req.param('id')).run()
-  if ((res.meta?.changes ?? 0) === 0) return c.json({ error: 'Product not found.' }, 404)
+  if (!(await catalogue.deleteProduct(await getDb(c), c.req.param('id')))) return c.json({ error: 'Product not found.' }, 404)
   return noStore(c, { ok: true })
 })
 
@@ -642,26 +597,21 @@ app.post('/api/admin/images', async (c) => {
     const up = await uploadToImageKit(c.env.IMAGEKIT_PRIVATE_KEY, bytes, mime, 'images')
     return 'error' in up ? c.json({ error: up.error }, 502) : noStore(c, { url: up.url }, 201)
   }
+  // No ImageKit key (local development): keep the photo in MongoDB.
   const id = crypto.randomUUID()
-  if (c.env.MEDIA) await c.env.MEDIA.put(`img/${id}`, bytes, { httpMetadata: { contentType: mime } })
-  else await c.env.DB.prepare('INSERT INTO images (id, mime, data, created_at) VALUES (?, ?, ?, ?)').bind(id, mime, b64, Date.now()).run()
+  await catalogue.saveImage(await getDb(c), id, mime, b64)
   return noStore(c, { url: `/api/images/${id}` }, 201)
 })
 
 app.post('/api/admin/videos', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  if (!c.env.MEDIA && !c.env.IMAGEKIT_PRIVATE_KEY) return c.json({ error: 'Video upload needs ImageKit (IMAGEKIT_PRIVATE_KEY) or R2 storage. See the README, or paste a video link instead.' }, 501)
+  if (!c.env.IMAGEKIT_PRIVATE_KEY) return c.json({ error: 'Video upload needs ImageKit (IMAGEKIT_PRIVATE_KEY). Set it, or paste a video link instead.' }, 501)
   const bytes = new Uint8Array(await c.req.arrayBuffer())
   const type = videoType(bytes)
   if (!type) return c.json({ error: 'Upload an MP4 or WebM video.' }, 400)
-  if (c.env.IMAGEKIT_PRIVATE_KEY) {
-    const up = await uploadToImageKit(c.env.IMAGEKIT_PRIVATE_KEY, bytes, type, 'videos')
-    return 'error' in up ? c.json({ error: up.error }, 502) : noStore(c, { url: up.url }, 201)
-  }
-  const id = crypto.randomUUID()
-  await c.env.MEDIA!.put(`video/${id}`, bytes, { httpMetadata: { contentType: type } })
-  return noStore(c, { url: `/api/videos/${id}` }, 201)
+  const up = await uploadToImageKit(c.env.IMAGEKIT_PRIVATE_KEY, bytes, type, 'videos')
+  return 'error' in up ? c.json({ error: up.error }, 502) : noStore(c, { url: up.url }, 201)
 })
 
 /* ----- admin: categories ----- */
@@ -681,7 +631,7 @@ function parseCategoryBody(body: unknown) {
 app.get('/api/admin/categories', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  return noStore(c, { categories: await listCategories(c.env.DB) })
+  return noStore(c, { categories: await catalogue.listCategories(await getDb(c)) })
 })
 
 app.post('/api/admin/categories', async (c) => {
@@ -690,10 +640,8 @@ app.post('/api/admin/categories', async (c) => {
   const parsed = parseCategoryBody(await c.req.json<unknown>().catch(() => null))
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const v = parsed.value
-  const clash = await c.env.DB.prepare('SELECT id FROM categories WHERE slug = ?').bind(v.slug).first()
-  if (clash) return c.json({ error: 'A category with this slug already exists.' }, 409)
   const id = `cat-${crypto.randomUUID().slice(0, 8)}`
-  await c.env.DB.prepare('INSERT INTO categories (id, slug, name, description, image, kind, sort) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, v.slug, v.name, v.description, v.image, v.kind, v.sort).run()
+  if (!(await catalogue.createCategory(await getDb(c), id, v))) return c.json({ error: 'A category with this slug already exists.' }, 409)
   return noStore(c, { id }, 201)
 })
 
@@ -703,19 +651,16 @@ app.put('/api/admin/categories/:id', async (c) => {
   const parsed = parseCategoryBody(await c.req.json<unknown>().catch(() => null))
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const v = parsed.value
-  const existing = await c.env.DB.prepare('SELECT * FROM categories WHERE id = ?').bind(c.req.param('id')).first<Row>()
-  if (!existing) return c.json({ error: 'Category not found.' }, 404)
-  const clash = await c.env.DB.prepare('SELECT id FROM categories WHERE slug = ? AND id != ?').bind(v.slug, c.req.param('id')).first()
-  if (clash) return c.json({ error: 'Another category already uses this slug.' }, 409)
-  await c.env.DB.prepare('UPDATE categories SET slug = ?, name = ?, description = ?, image = ?, kind = ?, sort = ? WHERE id = ?').bind(v.slug, v.name, v.description, v.image, v.kind, v.sort, c.req.param('id')).run()
+  const result = await catalogue.updateCategory(await getDb(c), c.req.param('id'), v)
+  if (result === 'missing') return c.json({ error: 'Category not found.' }, 404)
+  if (result === 'slug-taken') return c.json({ error: 'Another category already uses this slug.' }, 409)
   return noStore(c, { ok: true })
 })
 
 app.delete('/api/admin/categories/:id', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  const res = await c.env.DB.prepare('DELETE FROM categories WHERE id = ?').bind(c.req.param('id')).run()
-  if ((res.meta?.changes ?? 0) === 0) return c.json({ error: 'Category not found.' }, 404)
+  if (!(await catalogue.deleteCategory(await getDb(c), c.req.param('id')))) return c.json({ error: 'Category not found.' }, 404)
   return noStore(c, { ok: true })
 })
 
@@ -724,9 +669,9 @@ app.delete('/api/admin/categories/:id', async (c) => {
 app.get('/api/admin/orders', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  await expirePendingOrders(c.env.DB)
-  const { results } = await c.env.DB.prepare('SELECT * FROM orders ORDER BY created_at DESC LIMIT 300').all<Row>()
-  return noStore(c, { orders: results.map(toOrder) })
+  const db = await getDb(c)
+  await commerce.expirePendingOrders(db)
+  return noStore(c, { orders: await commerce.listOrders(db, 300) })
 })
 
 app.put('/api/admin/orders/:id', async (c) => {
@@ -735,58 +680,15 @@ app.put('/api/admin/orders/:id', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const status = str(body?.status, 20) as OrderStatus
   if (!ORDER_STATUSES.includes(status)) return c.json({ error: 'Choose a valid order status.' }, 400)
-  const db = c.env.DB
-  const row = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(c.req.param('id')).first<Row>()
-  if (!row) return c.json({ error: 'Order not found.' }, 404)
-  const order = toOrder(row)
-  if (order.status === status) return noStore(c, { order })
-  const now = Date.now()
-  if (status === 'cancelled' && order.status !== 'cancelled') {
-    await db.batch(order.items.map((it) => db.prepare('UPDATE products SET stock = stock + ? WHERE slug = ?').bind(it.qty, it.slug)))
-  }
-  if (order.status === 'cancelled' && status !== 'cancelled') {
-    for (const it of order.items) {
-      const res = await db.prepare('UPDATE products SET stock = stock - ? WHERE slug = ? AND stock >= ?').bind(it.qty, it.slug, it.qty).run()
-      if ((res.meta?.changes ?? 0) !== 1) return c.json({ error: 'Not enough stock to reopen this order.' }, 409)
-    }
-  }
-  const history = [...order.history, { status, at: now }]
-  const paymentStatus = status === 'delivered' && order.paymentMethod === 'cod' ? 'paid' : order.paymentStatus
-  await db.prepare('UPDATE orders SET status = ?, payment_status = ?, history = ?, updated_at = ? WHERE id = ?').bind(status, paymentStatus, JSON.stringify(history), now, order.id).run()
-  const updated = await db.prepare('SELECT * FROM orders WHERE id = ?').bind(order.id).first<Row>()
-  return noStore(c, { order: updated ? toOrder(updated) : order })
+  const result = await commerce.changeOrderStatus(await getDb(c), c.req.param('id'), status)
+  if ('error' in result) return result.error === 'missing' ? c.json({ error: 'Order not found.' }, 404) : c.json({ error: 'Not enough stock to reopen this order.' }, 409)
+  return noStore(c, { order: result.order })
 })
 
 app.get('/api/admin/customers', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const [ordersRes, profilesRes] = await Promise.all([
-    c.env.DB.prepare('SELECT * FROM orders').bind().all<Row>(),
-    c.env.DB.prepare('SELECT * FROM profiles').bind().all<Row>(),
-  ])
-  const map = new Map<string, { email: string; name: string; phone: string; orders: number; spent: number; lastOrderAt: number; signedUp: boolean }>()
-  for (const row of ordersRes.results.map(toOrder)) {
-    if (row.status === 'cancelled') continue
-    const key = row.email.toLowerCase()
-    const cur = map.get(key) ?? { email: row.email, name: row.name, phone: row.phone, orders: 0, spent: 0, lastOrderAt: 0, signedUp: false }
-    cur.orders += 1
-    cur.spent += row.total
-    cur.lastOrderAt = Math.max(cur.lastOrderAt, row.createdAt)
-    cur.name = row.name
-    cur.phone = row.phone
-    map.set(key, cur)
-  }
-  for (const p of profilesRes.results) {
-    const email = String(p.email ?? '').toLowerCase()
-    if (!email) continue
-    const cur = map.get(email) ?? { email, name: String(p.name ?? ''), phone: String(p.phone ?? ''), orders: 0, spent: 0, lastOrderAt: 0, signedUp: true }
-    cur.signedUp = true
-    cur.name = cur.name || String(p.name ?? '')
-    cur.phone = cur.phone || String(p.phone ?? '')
-    map.set(email, cur)
-  }
-  const customers = [...map.values()].sort((a, b) => b.lastOrderAt - a.lastOrderAt)
-  return noStore(c, { customers })
+  return noStore(c, { customers: await commerce.listCustomers(await getDb(c)) })
 })
 
 /* ----- admin: coupons ----- */
@@ -809,8 +711,7 @@ function parseCouponBody(body: unknown) {
 app.get('/api/admin/coupons', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const { results } = await c.env.DB.prepare('SELECT * FROM coupons ORDER BY code ASC').all<Row>()
-  return noStore(c, { coupons: results.map(toCoupon) })
+  return noStore(c, { coupons: await catalogue.listCoupons(await getDb(c)) })
 })
 
 app.post('/api/admin/coupons', async (c) => {
@@ -819,9 +720,7 @@ app.post('/api/admin/coupons', async (c) => {
   const parsed = parseCouponBody(await c.req.json<unknown>().catch(() => null))
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const v = parsed.value
-  const clash = await c.env.DB.prepare('SELECT code FROM coupons WHERE code = ?').bind(v.code).first()
-  if (clash) return c.json({ error: 'A coupon with this code already exists.' }, 409)
-  await c.env.DB.prepare('INSERT INTO coupons (code, type, value, min_subtotal, active, expires_at, used, description) VALUES (?, ?, ?, ?, ?, ?, 0, ?)').bind(v.code, v.type, v.value, v.minSubtotal, v.active ? 1 : 0, v.expiresAt ?? null, v.description).run()
+  if (!(await catalogue.createCoupon(await getDb(c), v))) return c.json({ error: 'A coupon with this code already exists.' }, 409)
   return noStore(c, { ok: true }, 201)
 })
 
@@ -831,19 +730,16 @@ app.put('/api/admin/coupons/:code', async (c) => {
   const parsed = parseCouponBody(await c.req.json<unknown>().catch(() => null))
   if ('error' in parsed) return c.json({ error: parsed.error }, 400)
   const v = parsed.value
-  const existing = await c.env.DB.prepare('SELECT code FROM coupons WHERE code = ?').bind(c.req.param('code').toUpperCase()).first()
-  if (!existing) return c.json({ error: 'Coupon not found.' }, 404)
-  const clash = await c.env.DB.prepare('SELECT code FROM coupons WHERE code = ? AND code != ?').bind(v.code, c.req.param('code').toUpperCase()).first()
-  if (clash) return c.json({ error: 'Another coupon already uses this code.' }, 409)
-  await c.env.DB.prepare('UPDATE coupons SET code = ?, type = ?, value = ?, min_subtotal = ?, active = ?, expires_at = ?, description = ? WHERE code = ?').bind(v.code, v.type, v.value, v.minSubtotal, v.active ? 1 : 0, v.expiresAt ?? null, v.description, c.req.param('code').toUpperCase()).run()
+  const result = await catalogue.updateCoupon(await getDb(c), c.req.param('code').toUpperCase(), v)
+  if (result === 'missing') return c.json({ error: 'Coupon not found.' }, 404)
+  if (result === 'code-taken') return c.json({ error: 'Another coupon already uses this code.' }, 409)
   return noStore(c, { ok: true })
 })
 
 app.delete('/api/admin/coupons/:code', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  const res = await c.env.DB.prepare('DELETE FROM coupons WHERE code = ?').bind(c.req.param('code').toUpperCase()).run()
-  if ((res.meta?.changes ?? 0) === 0) return c.json({ error: 'Coupon not found.' }, 404)
+  if (!(await catalogue.deleteCoupon(await getDb(c), c.req.param('code').toUpperCase()))) return c.json({ error: 'Coupon not found.' }, 404)
   return noStore(c, { ok: true })
 })
 
@@ -852,8 +748,7 @@ app.delete('/api/admin/coupons/:code', async (c) => {
 app.get('/api/admin/reviews', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const { results } = await c.env.DB.prepare('SELECT r.*, p.name AS product_name FROM reviews r LEFT JOIN products p ON p.slug = r.product_slug ORDER BY r.created_at DESC LIMIT 300').all<Row>()
-  return noStore(c, { reviews: results.map(toReview) })
+  return noStore(c, { reviews: await catalogue.listReviewsForAdmin(await getDb(c), 300) })
 })
 
 app.put('/api/admin/reviews/:id', async (c) => {
@@ -862,16 +757,14 @@ app.put('/api/admin/reviews/:id', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const status = body?.status === 'approved' ? 'approved' : body?.status === 'pending' ? 'pending' : null
   if (!status) return c.json({ error: 'Choose approved or pending.' }, 400)
-  const res = await c.env.DB.prepare('UPDATE reviews SET status = ? WHERE id = ?').bind(status, c.req.param('id')).run()
-  if ((res.meta?.changes ?? 0) === 0) return c.json({ error: 'Review not found.' }, 404)
+  if (!(await catalogue.setReviewStatus(await getDb(c), c.req.param('id'), status))) return c.json({ error: 'Review not found.' }, 404)
   return noStore(c, { ok: true })
 })
 
 app.delete('/api/admin/reviews/:id', async (c) => {
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
-  const res = await c.env.DB.prepare('DELETE FROM reviews WHERE id = ?').bind(c.req.param('id')).run()
-  if ((res.meta?.changes ?? 0) === 0) return c.json({ error: 'Review not found.' }, 404)
+  if (!(await catalogue.deleteReview(await getDb(c), c.req.param('id')))) return c.json({ error: 'Review not found.' }, 404)
   return noStore(c, { ok: true })
 })
 
@@ -913,7 +806,7 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
 app.get('/api/admin/settings', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  return noStore(c, { settings: await loadSettings(c.env.DB) })
+  return noStore(c, { settings: await catalogue.loadSettings(await getDb(c)) })
 })
 
 app.put('/api/admin/settings', async (c) => {
@@ -921,7 +814,8 @@ app.put('/api/admin/settings', async (c) => {
   if ('error' in gate) return gate.error
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   if (!isObject(body)) return c.json({ error: 'Check the content and try again.' }, 400)
-  const current = await loadSettings(c.env.DB)
+  const db = await getDb(c)
+  const current = await catalogue.loadSettings(db)
   const next: Settings = { ...current }
   for (const key of SETTING_TEXT_KEYS) {
     if (key in body) {
@@ -1015,14 +909,13 @@ app.put('/api/admin/settings', async (c) => {
       .filter((t) => t.name && t.text)
       .slice(0, 12)
   }
-  await saveSettings(c.env.DB, next)
+  await catalogue.saveSettings(db, next)
   return noStore(c, { settings: next })
 })
 
 /* ------------------------------ appointments ------------------------------ */
 
 app.post('/api/appointments', async (c) => {
-  await ensureDb(c.env.DB)
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const name = str(body?.name, 80)
@@ -1032,31 +925,26 @@ app.post('/api/appointments', async (c) => {
   const day = (n: number) => new Date(Date.now() + 19_800_000 + n * 86_400_000).toISOString().slice(0, 10)
   if (!name || !/^\d{10,15}$/.test(phone)) return c.json({ error: 'Enter your name and WhatsApp number.' }, 400)
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < day(1) || date > day(30) || !SLOTS.includes(time)) return c.json({ error: 'Pick a date in the next 30 days and a time.' }, 400)
-  const open = await c.env.DB.prepare("SELECT COUNT(*) AS n FROM appointments WHERE phone = ? AND date >= ? AND status != 'cancelled'").bind(phone, day(0)).first<{ n: number }>()
-  if ((open?.n ?? 0) >= 2) return c.json({ error: 'You already have two upcoming calls booked.' }, 429)
-  const res = await c.env.DB.prepare('INSERT OR IGNORE INTO appointments (id, name, phone, date, time, note, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(crypto.randomUUID(), name, phone, date, time, str(body?.note, 500), Date.now()).run()
-  if (!res.meta.changes) return c.json({ error: 'That time is taken. Please pick another.' }, 409)
+  const db = await getDb(c)
+  if ((await catalogue.countOpenAppointments(db, phone, day(0))) >= 2) return c.json({ error: 'You already have two upcoming calls booked.' }, 429)
+  if (!(await catalogue.createAppointment(db, { id: crypto.randomUUID(), name, phone, date, time, note: str(body?.note, 500) }))) return c.json({ error: 'That time is taken. Please pick another.' }, 409)
   await sendEmail(c.env, c.env.OWNER_EMAIL, `Video call request: ${date} ${time}`, `${name}, ${phone}`)
   return c.json({ ok: true })
 })
 
 app.get('/api/admin/appointments', async (c) => {
-  await ensureDb(c.env.DB)
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const { results } = await c.env.DB.prepare('SELECT id, name, phone, date, time, note, status FROM appointments ORDER BY date DESC, time LIMIT 200').all()
-  return noStore(c, { appointments: results })
+  return noStore(c, { appointments: await catalogue.listAppointments(await getDb(c), 200) })
 })
 
 app.post('/api/admin/appointments/:id', async (c) => {
-  await ensureDb(c.env.DB)
   const gate = await requireAdmin(c, { mutate: true })
   if ('error' in gate) return gate.error
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const status = str(body?.status, 12)
   if (status !== 'confirmed' && status !== 'cancelled') return c.json({ error: 'Unknown status.' }, 400)
-  await c.env.DB.prepare("UPDATE appointments SET status = ? WHERE id = ? AND status != 'cancelled'").bind(status, c.req.param('id')).run()
+  await catalogue.setAppointmentStatus(await getDb(c), c.req.param('id'), status)
   return noStore(c, { ok: true })
 })
 
@@ -1070,20 +958,18 @@ app.get('/api/delivery', async (c) => {
 
 app.post('/api/returns', async (c) => {
   if (!sameOrigin(c)) return c.json({ error: 'Request blocked: cross-site request.' }, 403)
-  await ensureDb(c.env.DB)
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const id = str(body?.id, 40).toUpperCase()
   const contact = str(body?.contact, 200).toLowerCase().replace(/\s/g, '')
   const reason = str(body?.reason, 500)
   const type = body?.type === 'exchange' ? 'exchange' : 'return'
-  const row = await c.env.DB.prepare('SELECT * FROM orders WHERE id = ?').bind(id).first<Row>()
-  const order = row ? toOrder(row) : null
+  const db = await getDb(c)
+  const order = await commerce.getOrder(db, id)
   if (!order || !contact || (order.email.toLowerCase() !== contact && order.phone.replace(/\s/g, '') !== contact)) return c.json({ error: 'Order details did not match.' }, 404)
   const delivered = [...order.history].reverse().find((h) => h.status === 'delivered')
   if (order.status !== 'delivered' || !delivered || Date.now() - delivered.at > 7 * 86_400_000) return c.json({ error: 'Returns are open for 7 days after delivery.' }, 400)
   if (!reason) return c.json({ error: 'Tell us the reason.' }, 400)
-  const res = await c.env.DB.prepare('INSERT OR IGNORE INTO returns (id, order_id, type, reason, created_at) VALUES (?, ?, ?, ?, ?)').bind(crypto.randomUUID(), id, type, reason, Date.now()).run()
-  if (!res.meta.changes) return c.json({ error: 'A request for this order already exists.' }, 409)
+  if (!(await catalogue.createReturn(db, crypto.randomUUID(), id, type, reason))) return c.json({ error: 'A request for this order already exists.' }, 409)
   await sendEmail(c.env, c.env.OWNER_EMAIL, `${type} request for ${id}`, reason)
   return c.json({ ok: true })
 })
@@ -1091,9 +977,7 @@ app.post('/api/returns', async (c) => {
 app.get('/api/admin/returns', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  await ensureDb(c.env.DB)
-  const { results } = await c.env.DB.prepare('SELECT id, order_id AS orderId, type, reason, status FROM returns ORDER BY created_at DESC LIMIT 200').all()
-  return noStore(c, { returns: results })
+  return noStore(c, { returns: await catalogue.listReturns(await getDb(c), 200) })
 })
 
 app.post('/api/admin/returns/:id', async (c) => {
@@ -1102,43 +986,50 @@ app.post('/api/admin/returns/:id', async (c) => {
   const body = await c.req.json<Record<string, unknown>>().catch(() => null)
   const status = str(body?.status, 12)
   if (!['approved', 'rejected', 'completed'].includes(status)) return c.json({ error: 'Unknown status.' }, 400)
-  await c.env.DB.prepare('UPDATE returns SET status = ? WHERE id = ?').bind(status, c.req.param('id')).run()
+  await catalogue.setReturnStatus(await getDb(c), c.req.param('id'), status as 'approved' | 'rejected' | 'completed')
   return noStore(c, { ok: true })
 })
 
 app.get('/api/admin/newsletter', async (c) => {
   const gate = await requireAdmin(c)
   if ('error' in gate) return gate.error
-  const { results } = await c.env.DB.prepare('SELECT email FROM newsletter ORDER BY created_at DESC').all<{ email: string }>()
-  const rows = results.map((r) => `"${r.email.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`)
+  const emails = await catalogue.listSubscribers(await getDb(c))
+  const rows = emails.map((email) => `"${email.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`)
   return c.body(['email', ...rows].join('\n'), 200, { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="newsletter.csv"', 'cache-control': 'no-store' })
 })
 
 /* ------------------------------ search engines ------------------------------ */
 
-app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nSitemap: ${new URL(c.req.url).origin}/sitemap.xml\n`))
+app.get('/robots.txt', (c) => c.text(`User-agent: *\nDisallow: /admin\nSitemap: ${requestUrl(c.req.raw).origin}/sitemap.xml\n`))
 
 app.get('/sitemap.xml', async (c) => {
-  await ensureDb(c.env.DB)
-  const origin = new URL(c.req.url).origin
-  const [products, categories] = await Promise.all([listProducts(c.env.DB), listCategories(c.env.DB)])
+  const origin = requestUrl(c.req.raw).origin
+  const db = await getDb(c)
+  const [products, categories] = await Promise.all([catalogue.listProducts(db), catalogue.listCategories(db)])
   const paths = ['/', '/shop', '/lookbook', '/video-call', '/faq', ...categories.map((x) => `/collections/${x.slug}`), ...products.map((p) => `/product/${p.slug}`)]
   return c.body(`<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${paths.map((p) => `<url><loc>${origin}${p}</loc></url>`).join('')}</urlset>`, 200, { 'content-type': 'application/xml' })
 })
 
+const escapeAttr = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+
+/** Puts the product's name and description into the page's title and share tags. */
+export function withProductMeta(html: string, title: string, description: string): string {
+  const setContent = (tag: string) => tag.replace(/content="[^"]*"/, () => `content="${escapeAttr(description)}"`)
+  const setTitleContent = (tag: string) => tag.replace(/content="[^"]*"/, () => `content="${escapeAttr(title)}"`)
+  return html
+    .replace(/<title>[^<]*<\/title>/, () => `<title>${escapeAttr(title)}</title>`)
+    .replace(/<meta[^>]*name="description"[^>]*>/, setContent)
+    .replace(/<meta[^>]*property="og:title"[^>]*>/, setTitleContent)
+    .replace(/<meta[^>]*property="og:description"[^>]*>/, setContent)
+}
+
 app.get('/product/:slug', async (c) => {
-  const page = await c.env.ASSETS.fetch(c.req.raw)
-  await ensureDb(c.env.DB)
-  const p = await getProduct(c.env.DB, c.req.param('slug'))
-  if (!p) return page
-  const title = `${p.name} | HOTS`
-  const text = p.description.slice(0, 160)
-  return new HTMLRewriter()
-    .on('title', { element: (e) => void e.setInnerContent(title) })
-    .on('meta[name="description"]', { element: (e) => void e.setAttribute('content', text) })
-    .on('meta[property="og:title"]', { element: (e) => void e.setAttribute('content', title) })
-    .on('meta[property="og:description"]', { element: (e) => void e.setAttribute('content', text) })
-    .transform(page)
+  const page = await c.env.ASSETS?.fetch(new Request(new URL('/index.html', requestUrl(c.req.raw)))).catch(() => undefined)
+  if (!page) return c.text('Not found.', 404)
+  const p = await catalogue.getProduct(await getDb(c), c.req.param('slug')).catch(() => null)
+  if (!p || !page.ok) return page
+  const html = withProductMeta(await page.text(), `${p.name} | HOTS`, p.description.slice(0, 160))
+  return new Response(html, { status: 200, headers: { 'content-type': 'text/html; charset=utf-8' } })
 })
 
 /* ------------------------------ fallbacks ------------------------------ */
@@ -1146,23 +1037,11 @@ app.get('/product/:slug', async (c) => {
 app.all('/api/*', (c) => c.json({ error: 'Not found.' }, 404))
 
 app.onError((err, c) => {
-  console.error('API error', err instanceof Error ? err.message : 'unknown')
+  console.error('API error', safeMessage(err, c.env?.MONGODB_URI))
   if (c.req.path.startsWith('/api/')) return c.json({ error: 'Something went wrong. Please try again.' }, 500)
   return c.text('Something went wrong.', 500)
 })
 
-app.all('*', async (c) => c.env.ASSETS.fetch(c.req.raw))
+app.all('*', async (c) => c.env.ASSETS?.fetch(c.req.raw) ?? c.text('Not found.', 404))
 
 export { app }
-
-export default {
-  // Cron trigger (wrangler.jsonc) releases stock held by abandoned online payments.
-  async scheduled(_event: unknown, env: Env): Promise<void> {
-    await ensureDb(env.DB)
-    await expirePendingOrders(env.DB)
-  },
-
-  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
-    return app.fetch(request, env, ctx as ExecutionContext)
-  },
-}
