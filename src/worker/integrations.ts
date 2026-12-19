@@ -1,6 +1,6 @@
-import type { Env } from './env'
-import { openStore } from './store/core'
-import { claimNotification, getOrder } from './store/commerce'
+import type { Env } from './env.js'
+import { openStore } from './store/core.js'
+import { claimNotification, getOrder } from './store/commerce.js'
 
 export async function sendEmail(env: Env, to: string | undefined, subject: string, text: string): Promise<void> {
   if (!env.RESEND_API_KEY || !env.EMAIL_FROM || !to) return

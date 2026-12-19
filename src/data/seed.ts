@@ -1,7 +1,7 @@
 // First-run catalogue for HOTS — House of the Sarees. The server seeds MongoDB from
 // this file when the database is empty. After that, the owner edits everything
 // from the admin dashboard.
-import type { Category, Coupon, Product, Review, Settings } from '../shared/types'
+import type { Category, Coupon, Product, Review, Settings } from '../shared/types.js'
 
 export const OCCASIONS = ['Haldi', 'Mehendi', 'Soirée', 'Wedding', 'Festive', 'Party', 'Casual', 'Office']
 export const FABRICS = ['Kanjivaram Silk', 'Banarasi Silk', 'Mysore Silk', 'Chanderi', 'Cotton', 'Linen', 'Organza', 'Georgette']

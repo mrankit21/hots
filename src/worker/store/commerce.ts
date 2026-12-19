@@ -5,8 +5,8 @@
 // marked once, ...). When a later step fails, the earlier ones are undone.
 import type { Db } from 'mongodb'
 
-import type { AdminStats, Order, OrderItem, OrderStatus } from '../../shared/types'
-import type { Doc } from './core'
+import type { AdminStats, Order, OrderItem, OrderStatus } from '../../shared/types.js'
+import type { Doc } from './core.js'
 
 type OrderDoc = Doc<Omit<Order, 'id'> & { razorpayOrderId: string | null }>
 type StockDoc = Doc<{ slug: string; stock: number; name: string }>

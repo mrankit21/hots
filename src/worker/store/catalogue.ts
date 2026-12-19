@@ -2,9 +2,9 @@
 // reviews, coupons, newsletter, appointments and returns.
 import type { Db } from 'mongodb'
 
-import { seedSettings } from '../../data/seed'
-import type { Category, Coupon, Product, Review, Settings } from '../../shared/types'
-import { isDuplicateKey, type Doc } from './core'
+import { seedSettings } from '../../data/seed.js'
+import type { Category, Coupon, Product, Review, Settings } from '../../shared/types.js'
+import { isDuplicateKey, type Doc } from './core.js'
 
 /* ----------------------------- document shapes ----------------------------- */
 

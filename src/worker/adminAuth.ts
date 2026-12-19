@@ -1,8 +1,8 @@
 // Password login for /admin. The password lives in the ADMIN_PASSWORD secret.
 import type { Db } from 'mongodb'
 
-import { clearFailures, isLocked, recordFailure } from './store/security'
-import { clientIp, requestUrl } from './util'
+import { clearFailures, isLocked, recordFailure } from './store/security.js'
+import { clientIp, requestUrl } from './util.js'
 
 const enc = new TextEncoder()
 const COOKIE = 'hots_admin'

@@ -1,6 +1,6 @@
 // Vercel serverless entry (Node.js runtime, Web-standard handler). vercel.json sends
 // /api/*, /sitemap.xml, /robots.txt and /product/* here; everything else is the built storefront.
-import { app } from '../src/worker/index'
+import { app } from '../src/worker/index.js'
 
 const handler = (request: Request) => app.fetch(request)
 

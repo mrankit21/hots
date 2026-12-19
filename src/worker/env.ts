@@ -1,6 +1,6 @@
 // Settings and secrets the server reads. On Vercel and on a Node server these come from
 // environment variables; in tests they are passed to app.request().
-import type { StoreEnv } from './store/core'
+import type { StoreEnv } from './store/core.js'
 
 /** Serves the built storefront files (index.html and assets). */
 export interface AssetFetcher {

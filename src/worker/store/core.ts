@@ -1,8 +1,8 @@
 // MongoDB connection, indexes and first-run seed data.
 import type { Db } from 'mongodb'
 
-import { seedCategories, seedCoupons, seedProducts, seedReviews, seedSettings } from '../../data/seed'
-import { getMongo } from '../mongo'
+import { seedCategories, seedCoupons, seedProducts, seedReviews, seedSettings } from '../../data/seed.js'
+import { getMongo } from '../mongo.js'
 
 export interface StoreEnv {
   MONGODB_URI?: string
