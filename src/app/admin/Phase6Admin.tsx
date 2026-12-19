@@ -100,7 +100,15 @@ export function StoryEditors({ draft, set }: { draft: Settings; set: <K extends 
       </AdminCard>
       <ListEditor title="Lookbook chapters" mediaTitle="Chapter photo or video" media={{ laptop: 'image', phone: 'imageMobile' }} rows={(draft.lookbook ?? []) as unknown as Row[]} blank={{ title: '', text: '', image: '', imageMobile: '', link: '' }} onChange={(r) => set('lookbook', r as unknown as Settings['lookbook'])} />
       <ListEditor title="Client stories" mediaTitle="Story video or photo" media={{ laptop: 'videoSrc', phone: 'mobileVideoSrc' }} rows={(draft.stories ?? []) as unknown as Row[]} blank={{ name: '', quote: '', videoSrc: '', mobileVideoSrc: '', poster: '', consent: false }} onChange={(r) => set('stories', r as unknown as Settings['stories'])} />
-      <AdminCard title="Store photos (up to 4)" description="Each can be a photo or a video, with separate laptop and phone uploads.">
+      <AdminCard title="Cream feature section" description="The cream band on the homepage: Photos from “Store photos” (below) are on the left and swipe; this text stays fixed on the right. Leave a field empty to hide that line.">
+        <div className="grid gap-3">
+          <input className={adminInput} placeholder="Small line (e.g. A Modern Take on Timeless Sarees)" aria-label="Small line" value={draft.featureEyebrow ?? 'A Modern Take on Timeless Sarees'} onChange={(e) => set('featureEyebrow', e.target.value)} />
+          <input className={adminInput} placeholder="Script word (e.g. hots)" aria-label="Script word" value={draft.featureScript ?? 'hots'} onChange={(e) => set('featureScript', e.target.value)} />
+          <input className={adminInput} placeholder="Title (e.g. House of the Sarees)" aria-label="Title" value={draft.featureTitle ?? 'House of the Sarees'} onChange={(e) => set('featureTitle', e.target.value)} />
+          <input className={adminInput} placeholder="Tagline (italic line)" aria-label="Tagline" value={draft.featureText ?? 'Timeless drapes, modern muse — a celebration of you in every saree.'} onChange={(e) => set('featureText', e.target.value)} />
+        </div>
+      </AdminCard>
+      <AdminCard title="Store photos (up to 4)" description="These photos fill the left side of the cream feature section. Add one and it shows alone; add more and they become a left-right swipe, while the text on the right stays fixed. Each can be a photo or a video, with separate laptop and phone uploads.">
         <div className="grid gap-6 sm:grid-cols-2">
           {Array.from({ length: 4 }).map((_, i) => (
             <div key={i} className="rounded-[10px] border border-line p-4">

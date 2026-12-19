@@ -47,6 +47,12 @@ export function AdminContent() {
     set('testimonials', draft!.testimonials.map((t, idx) => (idx === i ? { ...t, ...patch } : t)))
   }
 
+  function setPost(i: number, patch: Partial<{ title: string; caption: string; date: string }>) {
+    const posts = Array.from({ length: 6 }, (_, n) => ({ title: '', caption: '', date: '', ...(draft!.galleryPosts?.[n] ?? {}) }))
+    posts[i] = { ...posts[i], ...patch }
+    set('galleryPosts', posts)
+  }
+
   async function save(e: FormEvent) {
     e.preventDefault()
     setState('saving')
@@ -163,8 +169,11 @@ export function AdminContent() {
           <Field label="Studio address" className="sm:col-span-2">
             <input className={adminInput} value={draft.contactAddress} onChange={setText('contactAddress')} />
           </Field>
-          <Field label="WhatsApp number" hint="With country code, e.g. 91XXXXXXXXXX. Leave empty to hide the button.">
+          <Field label="WhatsApp number" hint="With country code, e.g. 917665555033. Powers the floating WhatsApp button, footer and contact page. Empty = +91 76655 55033.">
             <input type="tel" className={adminInput} value={draft.whatsappNumber} onChange={setText('whatsappNumber')} />
+          </Field>
+          <Field label="WhatsApp group link" hint="Invite link for the “Follow us on WhatsApp” section, e.g. https://chat.whatsapp.com/XXXX. Empty = the default HOTS group.">
+            <input type="url" className={adminInput} value={draft.whatsappGroupLink ?? ''} onChange={setText('whatsappGroupLink')} />
           </Field>
           <Field label="Instagram link">
             <input className={adminInput} value={draft.instagram} onChange={setText('instagram')} />
@@ -245,7 +254,7 @@ export function AdminContent() {
 
       <AdminCard
         title="Instagram gallery"
-        description="The homepage shows the first 6 tiles. Each tile can be a photo or a video, with separate laptop and phone uploads. Empty tiles show art placeholders."
+        description="Posts in the homepage Instagram carousel (and the popup when tapped). Each tile can be a photo or a video, with separate laptop and phone uploads, plus its own title, date and caption. Empty tiles use the default HOTS images and text."
       >
         <div className="grid gap-6 sm:grid-cols-2">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -264,6 +273,19 @@ export function AdminContent() {
                   set('galleryMobile', phone)
                 }}
               />
+              <div className="mt-4 grid gap-2">
+                {(['title', 'date'] as const).map((k) => (
+                  <input
+                    key={k}
+                    className={adminInput}
+                    placeholder={k === 'title' ? 'Post title (e.g. The Bridal Edit)' : 'Date (optional, e.g. 22 November 2026)'}
+                    aria-label={`Tile ${i + 1} ${k}`}
+                    value={draft.galleryPosts?.[i]?.[k] ?? ''}
+                    onChange={(e) => setPost(i, { [k]: e.target.value })}
+                  />
+                ))}
+                <textarea rows={3} className={adminTextarea} placeholder="Caption and hashtags (shown when the post is opened)" aria-label={`Tile ${i + 1} caption`} value={draft.galleryPosts?.[i]?.caption ?? ''} onChange={(e) => setPost(i, { caption: e.target.value })} />
+              </div>
             </div>
           ))}
         </div>

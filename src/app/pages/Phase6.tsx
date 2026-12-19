@@ -1,8 +1,10 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
+import { brand } from '../../config/brand'
 import { SLOTS } from '../../shared/types'
 import { api } from '../lib/api'
+import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/format'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
@@ -16,12 +18,38 @@ export function ClientStories() {
   const stories = settings.stories ?? []
   const phone = useIsPhone()
   const photos = pickList(settings.storyPhotos, settings.storyPhotosMobile, phone).filter(Boolean)
+  // Defaults keep the section looking right until the owner edits it in Admin.
+  const feature = {
+    eyebrow: settings.featureEyebrow ?? 'A Modern Take on Timeless Sarees',
+    script: settings.featureScript ?? 'hots',
+    title: settings.featureTitle ?? 'House of the Sarees',
+    text: settings.featureText ?? 'Timeless drapes, modern muse — a celebration of you in every saree.',
+  }
   return (
     <>
-      {photos.length > 0 && (
-        <Container className="grid grid-cols-2 gap-3 pt-6 lg:grid-cols-4">
-          {photos.map((src, i) => <Media key={`${src}-${i}`} src={src} alt="Inside our store" className="aspect-square w-full object-cover" />)}
-        </Container>
+      {(photos.length > 0 || feature.eyebrow || feature.script || feature.title || feature.text) && (
+        <section className="-mb-20 flex items-center overflow-x-clip py-10 sm:-mb-32 sm:py-20 lg:py-24" aria-label={feature.title || 'Featured'}>
+          <Container className="w-full">
+            {/* Image left (enlarged), text right — side by side on every screen size. All text comes from Admin. */}
+            <div className={cx('-mx-2 grid items-center gap-3 sm:mx-0 sm:gap-10 lg:gap-16', photos[0] ? 'grid-cols-[1.12fr_1fr]' : 'grid-cols-1')}>
+              {photos[0] && <FeatureSwipe photos={photos} alt={feature.title || 'Featured'} />}
+              <div className="min-w-0">
+                {feature.eyebrow && (
+                  <p className="text-[10.5px] font-medium uppercase leading-[1.7] tracking-[0.18em] text-[#6b1d24] sm:text-[14px] sm:tracking-[0.3em] lg:text-[15px]">{feature.eyebrow}</p>
+                )}
+                {feature.script && (
+                  <p className="font-script mt-2 text-[76px] leading-[0.95] text-fg sm:mt-4 sm:text-[130px] lg:text-[170px]">{feature.script}</p>
+                )}
+                {feature.title && (
+                  <h2 className="font-display mt-3 text-[22px] uppercase leading-[1.12] tracking-[0.01em] text-fg sm:mt-6 sm:text-[42px] lg:text-[54px]">{feature.title}</h2>
+                )}
+                {feature.text && (
+                  <p className="mt-3 max-w-[26rem] font-serif text-[17px] italic leading-snug text-fg/80 sm:mt-6 sm:text-[26px] lg:text-[31px]">{feature.text}</p>
+                )}
+              </div>
+            </div>
+          </Container>
+        </section>
       )}
       {stories.length > 0 && !settings.hiddenSections?.includes('stories') && (
         <section className="pt-20 sm:pt-28">
@@ -39,6 +67,66 @@ export function ClientStories() {
         </section>
       )}
     </>
+  )
+}
+
+/** Left side of the cream feature band: one photo, or a swipeable row when more are added. The text beside it never moves. */
+function FeatureSwipe({ photos, alt }: { photos: string[]; alt: string }) {
+  const track = useRef<HTMLDivElement>(null)
+  const [active, setActive] = useState(0)
+  const many = photos.length > 1
+
+  useEffect(() => {
+    setActive(0)
+    track.current?.scrollTo({ left: 0 })
+  }, [photos.length])
+
+  const go = (i: number) => {
+    const el = track.current
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="relative min-w-0">
+      <div
+        ref={track}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          setActive(Math.round(el.scrollLeft / el.clientWidth))
+        }}
+        className="flex snap-x snap-mandatory overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {photos.map((src, i) => (
+          <div key={`${src}-${i}`} className="aspect-[3/4] w-full shrink-0 snap-center sm:aspect-[4/5] lg:aspect-[5/6]">
+            <Media src={src} alt={alt} className="size-full object-cover object-[50%_72%] sm:object-[50%_65%]" />
+          </div>
+        ))}
+      </div>
+
+      {many && (
+        <>
+          <div className="mt-3 flex justify-center gap-2" role="tablist" aria-label="Photos">
+            {photos.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={i === active}
+                aria-label={`Photo ${i + 1}`}
+                onClick={() => go(i)}
+                className={cx('h-1.5 rounded-full transition-all duration-300', i === active ? 'w-6 bg-fg' : 'w-1.5 bg-fg/30')}
+              />
+            ))}
+          </div>
+          <button type="button" onClick={() => go(Math.max(0, active - 1))} aria-label="Previous photo" className="absolute left-2 top-[calc(50%-1rem)] hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-ivory/90 text-fg shadow sm:grid">
+            ←
+          </button>
+          <button type="button" onClick={() => go(Math.min(photos.length - 1, active + 1))} aria-label="Next photo" className="absolute right-2 top-[calc(50%-1rem)] hidden size-10 -translate-y-1/2 place-items-center rounded-full bg-ivory/90 text-fg shadow sm:grid">
+            →
+          </button>
+        </>
+      )}
+    </div>
   )
 }
 
@@ -92,8 +180,8 @@ export function VideoCall() {
       {state === 'done' ? (
         <div className="mt-6" role="status">
           <p>Your request for {f.date} at {f.time} IST is saved. We will confirm it on WhatsApp.</p>
-          {settings.whatsappNumber && (
-            <a href={`https://wa.me/${settings.whatsappNumber}?text=${message}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center bg-fg px-6 text-ivory">
+          {(settings.whatsappNumber || brand.whatsappNumber) && (
+            <a href={`https://wa.me/${settings.whatsappNumber || brand.whatsappNumber}?text=${message}`} target="_blank" rel="noreferrer" className="mt-5 inline-flex h-12 items-center bg-fg px-6 text-ivory">
               Send us this on WhatsApp
             </a>
           )}

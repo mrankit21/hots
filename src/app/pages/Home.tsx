@@ -13,6 +13,7 @@ import { FeaturedCollections } from '../components/home/FeaturedCollections'
 import { InstagramGallery } from '../components/home/InstagramGallery'
 import { NewArrivalsCarousel } from '../components/home/NewArrivalsCarousel'
 import { SignatureCampaign } from '../components/home/SignatureCampaign'
+import { WhatsAppGroup } from '../components/home/WhatsAppGroup'
 import { TestimonialsSlider } from '../components/home/TestimonialsSlider'
 import { HeroSlider } from '../components/hero/HeroSlider'
 import { ProductCard } from '../components/ProductCard'
@@ -96,6 +97,7 @@ export function Home() {
 
       <TestimonialsSlider items={settings.testimonials} />
       <InstagramGallery />
+      <WhatsAppGroup />
       <HomeFaq />
       <NewsletterBand />
     </>

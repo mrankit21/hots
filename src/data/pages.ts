@@ -6,7 +6,7 @@ export const faqs: { q: string; a: string }[] = [
   { q: 'How do I choose the right size for a lehenga?', a: 'Our lehengas are sized XS to XL. Please compare your bust, waist and hip measurements with the Size Guide, and allow a small margin for the blouse. If you are between sizes, we recommend the larger size and a tailored alteration.' },
   { q: 'How should I care for a silk saree?', a: 'Dry clean silk sarees only, and store them wrapped in a soft cotton cloth away from direct sunlight. Fold along a different line every few months to protect the zari. Each product page lists the care instructions for that specific fabric.' },
   { q: 'Do you offer Cash on Delivery?', a: 'Yes, Cash on Delivery is available on serviceable PIN codes when enabled. You can pay in cash or by UPI at your doorstep. Online payments by UPI, cards and netbanking are processed securely through Razorpay once enabled.' },
-  { q: 'How can I contact HOTS?', a: 'You can write to us at hello@houseofsarees.in or call us on +91 98765 43210 (Monday to Saturday, 10 AM to 6 PM IST). You can also reach us on Instagram @houseofsarees.' },
+  { q: 'How can I contact HOTS?', a: 'You can write to us at hello@houseofsarees.in or call us on +91 76655 55033 (Monday to Saturday, 10 AM to 6 PM IST). You can also reach us on Instagram @houseofsarees.' },
 ]
 
 export type PolicyId = 'shipping-policy' | 'returns' | 'privacy' | 'terms'

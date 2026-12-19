@@ -62,9 +62,14 @@ export async function loadSettings(db: Db): Promise<Settings> {
   // Older saved data may hold the previous brand name and links.
   const fixed = JSON.stringify({ ...seedSettings, ...(row?.value ?? {}) })
     .replace(/House of Sarees/g, 'House of the Sarees')
+    .replace(/\+91 98765 43210/g, '+91 76655 55033')
     .replace(/https:\/\/(www\.)?instagram\.com\/houseofsarees\b\/?/g, 'https://www.instagram.com/houseofthesarees')
     .replace(/https:\/\/(www\.)?facebook\.com\/houseofsarees\b\/?/g, '')
-  return JSON.parse(fixed) as Settings
+  const settings = JSON.parse(fixed) as Settings
+  // Empty saved values fall back to the owner's number and WhatsApp group.
+  settings.whatsappNumber ||= seedSettings.whatsappNumber
+  settings.whatsappGroupLink ||= seedSettings.whatsappGroupLink
+  return settings
 }
 
 export async function saveSettings(db: Db, settings: Settings): Promise<void> {

@@ -43,6 +43,12 @@ export const brand = {
   /** Scrolling ticker under the hero. Separators are added automatically. */
   ticker: ['Crafted with elegance', 'Inspired by tradition', 'The beauty of Indian fashion'],
 
+  /** Owner's WhatsApp / phone number, used across the site (floating button, footer, contact page). */
+  whatsappNumber: '917665555033',
+  phoneDisplay: '+91 76655 55033',
+  /** WhatsApp community group shown in the "Follow us on WhatsApp" section. */
+  whatsappGroupLink: 'https://chat.whatsapp.com/ES0BZ4dEDzA388Bjal43ZU?s=sh&p=a&iam=2',
+
   /** Pre-filled WhatsApp text. The number is set in Admin → Website content. */
   whatsappMessage: 'Hello HOTS, I would like to know more about your collection.',
 
@@ -61,7 +67,7 @@ export const brand = {
 
 /** wa.me link, or null until a number is saved in Admin. */
 export function getWhatsAppLink(number: string | undefined): string | null {
-  const digits = (number ?? '').replace(/[\s+-]/g, '')
+  const digits = (number || brand.whatsappNumber || '').replace(/[\s+-]/g, '')
   if (!/^\d{8,15}$/.test(digits)) return null
   return `https://wa.me/${digits}?text=${encodeURIComponent(brand.whatsappMessage)}`
 }

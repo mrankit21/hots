@@ -806,6 +806,10 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'bannerImage',
   'bannerImageMobile',
   'storyImageMobile',
+  'featureEyebrow',
+  'featureScript',
+  'featureTitle',
+  'featureText',
   'logoImage',
   'logoImageMobile',
   'logoHeaderMobile',
@@ -823,6 +827,7 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'contactPhone',
   'contactAddress',
   'whatsappNumber',
+  'whatsappGroupLink',
   'instagram',
   'facebook',
 ]
@@ -843,9 +848,12 @@ app.put('/api/admin/settings', async (c) => {
   const next: Settings = { ...current }
   for (const key of SETTING_TEXT_KEYS) {
     if (key in body) {
-      const value = str(body[key], key === 'storyText' || key === 'heroText' || key === 'bannerText' ? 3000 : 400)
+      const value = str(body[key], key === 'storyText' || key === 'heroText' || key === 'bannerText' || key === 'featureText' ? 3000 : 400)
       if (/(Image|Video|Mobile)$/.test(key) || key.startsWith('logo')) {
         if (value && value !== 'none' && !mediaOk(value)) return c.json({ error: 'Use a file uploaded from the admin.' }, 400)
+      }
+      if (key === 'whatsappGroupLink' && value && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/.test(value)) {
+        return c.json({ error: 'The WhatsApp group link looks like https://chat.whatsapp.com/XXXXXXXX.' }, 400)
       }
       if (key === 'announcement' || key === 'brandName' || key === 'brandFullName') {
         if (!value) return c.json({ error: 'Brand name and announcement cannot be empty.' }, 400)
@@ -937,6 +945,13 @@ app.put('/api/admin/settings', async (c) => {
     }
     next.gallery = trim(laptop)
     next.galleryMobile = trim(phone)
+  }
+  if ('galleryPosts' in body) {
+    if (!Array.isArray(body.galleryPosts)) return c.json({ error: 'Gallery posts must be a list.' }, 400)
+    next.galleryPosts = body.galleryPosts.slice(0, 12).map((p) => {
+      const o = isObject(p) ? p : {}
+      return { title: str(o.title, 80), caption: str(o.caption, 600), date: str(o.date, 40) }
+    })
   }
   if ('testimonials' in body) {
     if (!Array.isArray(body.testimonials)) return c.json({ error: 'Testimonials must be a list.' }, 400)

@@ -194,9 +194,16 @@ export interface Settings {
   stories?: ClientStory[]
   storyPhotos?: string[]
   storyPhotosMobile?: string[]
+  /** Cream feature band (first store photo + this text). Edited in Admin → Website content. */
+  featureEyebrow?: string
+  featureScript?: string
+  featureTitle?: string
+  featureText?: string
   /** Homepage sections switched off in Admin. */
   hiddenSections?: HomeSectionId[]
   whatsappNumber: string
+  /** WhatsApp community group invite link (https://chat.whatsapp.com/...). */
+  whatsappGroupLink?: string
   /** Empty = use the defaults in src/config/heroSlides.ts. */
   heroSlides: HeroSlideContent[]
   brandName: string
@@ -234,6 +241,8 @@ export interface Settings {
   closingOpacity: string
   gallery: string[]
   galleryMobile?: string[]
+  /** Title, caption and date for each Instagram gallery post (same order as the tiles). */
+  galleryPosts?: { title: string; caption: string; date: string }[]
   testimonials: Testimonial[]
   shippingFee: number
   freeShippingAt: number

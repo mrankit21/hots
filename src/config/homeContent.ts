@@ -47,6 +47,16 @@ export const galleryFallbacks = [
   '/images/hots-signature-poster-mobile.jpg',
 ]
 
+/** Default post text for the Instagram edit until Admin → Website content → Instagram gallery is filled in. */
+export const galleryPostFallbacks: { title: string; caption: string }[] = [
+  { title: 'The Bridal Edit', caption: 'Heirloom drapes for the most important day, finished by hand. #houseofthesarees #HOTS #bridalsarees' },
+  { title: 'Pure Silk', caption: 'Light that moves with the drape. Handwoven silk, made to be kept. #houseofthesarees #HOTS #silksarees' },
+  { title: 'The Art of Draping', caption: 'Six yards, endless ways to wear them. #houseofthesarees #HOTS #sareedraping' },
+  { title: 'Wedding Season', caption: 'Jewel tones and gold borders for every ceremony. #houseofthesarees #HOTS #weddingsarees' },
+  { title: 'The Celebration Edit', caption: 'Silks and organzas for the season of lights and long evenings. #houseofthesarees #HOTS #festivewear' },
+  { title: 'Quiet Luxury', caption: 'Woven by hand, worn for generations. #houseofthesarees #HOTS #handloom' },
+]
+
 /**
  * Footer social links. Instagram and Facebook come from Admin settings.
  * Add Pinterest / YouTube URLs here; empty ones are hidden. WhatsApp uses brand.whatsapp.

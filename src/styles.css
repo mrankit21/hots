@@ -5,6 +5,7 @@
 @import '@fontsource/cormorant-garamond/600.css';
 @import '@fontsource/cormorant-garamond/400-italic.css';
 @import '@fontsource/cormorant-garamond/500-italic.css';
+@import url('https://fonts.googleapis.com/css2?family=Mrs+Saint+Delafield&display=swap');
 
 @theme {
   --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, sans-serif;
@@ -161,4 +162,9 @@
   background-clip: text;
   color: transparent;
   animation: hots-sheen 11s linear infinite;
+}
+
+.font-script {
+  font-family: 'Mrs Saint Delafield', 'Snell Roundhand', cursive;
+  font-weight: 400;
 }
