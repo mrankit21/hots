@@ -9,13 +9,6 @@ import { useStore } from '../lib/store'
 import { Logo } from './Logo'
 import { MobileNavigation } from './MobileNavigation'
 
-/**
- * clear → transparent over the hero video (home, top of page)
- * dark  → scrolled, still over the hero: dark glass
- * light → scrolled past the hero / any other page: ivory
- */
-type Tone = 'clear' | 'dark' | 'light'
-
 export function Header() {
   const { settings } = useStore()
   const cart = useCart()
@@ -26,7 +19,6 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
-  const [scrollTone, setScrollTone] = useState<Tone>('clear')
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
@@ -35,27 +27,11 @@ export function Header() {
   }, [location])
 
   useEffect(() => {
-    if (!isHome) return
-    const update = () => {
-      const y = window.scrollY
-      setScrollTone(y < 24 ? 'clear' : 'dark')
-    }
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    window.addEventListener('resize', update)
-    return () => {
-      window.removeEventListener('scroll', update)
-      window.removeEventListener('resize', update)
-    }
-  }, [isHome])
-
-  useEffect(() => {
     if (searchOpen) searchRef.current?.focus()
   }, [searchOpen])
 
-  let tone: Tone = isHome ? scrollTone : 'light'
-  if (searchOpen && tone === 'clear') tone = 'dark'
-  const onDark = tone !== 'light'
+  // Header is always the same solid dark colour, on every page and at every scroll position.
+  const onDark = true
 
   function submitSearch(e: FormEvent) {
     e.preventDefault()
@@ -74,15 +50,12 @@ export function Header() {
 
       <header
         className={cx(
-          'inset-x-0 top-0 z-40 transition-colors duration-500',
+          'inset-x-0 top-0 z-40',
           isHome ? 'fixed' : 'sticky',
-          onDark ? 'text-ivory' : 'text-fg',
+          'text-ivory',
         )}
       >
-        {/* Background layers cross-fade between tones. */}
-        <div aria-hidden className={cx('pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/20 to-transparent transition-opacity duration-500', tone === 'clear' ? 'opacity-100' : 'opacity-0')} />
-        <div aria-hidden className={cx('pointer-events-none absolute inset-0 border-b border-white/10 bg-[#150e09]/80 backdrop-blur-xl transition-opacity duration-500', tone === 'dark' ? 'opacity-100' : 'opacity-0')} />
-        <div aria-hidden className={cx('pointer-events-none absolute inset-0 border-b border-line bg-bg/95 backdrop-blur-xl transition-opacity duration-500', tone === 'light' ? 'opacity-100' : 'opacity-0')} />
+        <div aria-hidden className="pointer-events-none absolute inset-0 border-b border-white/10 bg-[#1a0e08]" />
 
         <div className="relative mx-auto grid h-[76px] max-w-[1480px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[88px] sm:px-8">
           <div className="flex items-center gap-0.5">
