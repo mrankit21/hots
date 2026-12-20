@@ -204,6 +204,14 @@ export interface Settings {
   whatsappNumber: string
   /** WhatsApp community group invite link (https://chat.whatsapp.com/...). */
   whatsappGroupLink?: string
+  /** Welcome popup (shown a few seconds after the site opens). Edited in Admin → Website content. */
+  popupEnabled?: boolean
+  popupImage?: string
+  popupImageMobile?: string
+  popupEyebrow?: string
+  popupTitle?: string
+  popupText?: string
+  popupButton?: string
   /** Empty = use the defaults in src/config/heroSlides.ts. */
   heroSlides: HeroSlideContent[]
   brandName: string

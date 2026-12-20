@@ -203,6 +203,19 @@ app.post('/api/newsletter', async (c) => {
   return c.json({ ok: true })
 })
 
+/* The HOTS Circle: welcome-popup sign-ups (name, mobile, optional email). */
+app.post('/api/circle', async (c) => {
+  const body = await c.req.json<Record<string, unknown>>().catch(() => null)
+  const name = str(body?.name, 80)
+  const phone = str(body?.phone, 24)
+  const email = str(body?.email, 200).toLowerCase()
+  if (name.length < 2) return c.json({ error: 'Please enter your name.' }, 400)
+  if (!phoneOk(phone) || phone.replace(/\D/g, '').length < 8) return c.json({ error: 'Enter a valid mobile number.' }, 400)
+  if (email && !emailOk(email)) return c.json({ error: 'Enter a valid email address.' }, 400)
+  await catalogue.addCircleMember(await getDb(c), { name, phone, email })
+  return c.json({ ok: true })
+})
+
 /* ------------------------------ orders ------------------------------ */
 
 interface IncomingItem {
@@ -828,6 +841,12 @@ const SETTING_TEXT_KEYS: (keyof Settings)[] = [
   'contactAddress',
   'whatsappNumber',
   'whatsappGroupLink',
+  'popupImage',
+  'popupImageMobile',
+  'popupEyebrow',
+  'popupTitle',
+  'popupText',
+  'popupButton',
   'instagram',
   'facebook',
 ]
@@ -861,6 +880,7 @@ app.put('/api/admin/settings', async (c) => {
       ;(next[key] as string) = value
     }
   }
+  if ('popupEnabled' in body) next.popupEnabled = body.popupEnabled === true
   if ('shippingFee' in body) {
     const n = int(body.shippingFee, -1)
     if (n < 0 || n > 100000) return c.json({ error: 'Enter a valid shipping fee.' }, 400)
@@ -1040,6 +1060,15 @@ app.post('/api/admin/returns/:id', async (c) => {
   if (!['approved', 'rejected', 'completed'].includes(status)) return c.json({ error: 'Unknown status.' }, 400)
   await catalogue.setReturnStatus(await getDb(c), c.req.param('id'), status as 'approved' | 'rejected' | 'completed')
   return noStore(c, { ok: true })
+})
+
+app.get('/api/admin/circle', async (c) => {
+  const gate = await requireAdmin(c)
+  if ('error' in gate) return gate.error
+  const members = await catalogue.listCircleMembers(await getDb(c))
+  const cell = (v: string) => `"${v.replace(/"/g, '""').replace(/^([=+\-@])/, "'$1")}"`
+  const rows = members.map((m) => [cell(m.name), cell(m.phone), cell(m.email), cell(new Date(m.createdAt).toISOString())].join(','))
+  return c.body(['name,phone,email,joined', ...rows].join('\n'), 200, { 'content-type': 'text/csv', 'content-disposition': 'attachment; filename="hots-circle.csv"', 'cache-control': 'no-store' })
 })
 
 app.get('/api/admin/newsletter', async (c) => {

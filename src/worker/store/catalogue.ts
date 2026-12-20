@@ -261,6 +261,25 @@ export async function listSubscribers(db: Db): Promise<string[]> {
   return (await db.collection<Doc<{ createdAt: number }>>('newsletter').find().sort({ createdAt: -1 }).toArray()).map((d) => d._id)
 }
 
+/* ----------------------------- HOTS Circle (welcome popup sign-ups) ----------------------------- */
+
+export interface CircleMember {
+  name: string
+  phone: string
+  email: string
+  createdAt: number
+}
+
+export async function addCircleMember(db: Db, m: { name: string; phone: string; email: string }): Promise<void> {
+  const id = m.phone.replace(/\D/g, '')
+  await db.collection<Doc<CircleMember>>('circle').updateOne({ _id: id }, { $set: { name: m.name, phone: m.phone, email: m.email }, $setOnInsert: { createdAt: Date.now() } }, { upsert: true })
+}
+
+export async function listCircleMembers(db: Db): Promise<CircleMember[]> {
+  const docs = await db.collection<Doc<CircleMember>>('circle').find().sort({ createdAt: -1 }).toArray()
+  return docs.map((d) => ({ name: d.name, phone: d.phone, email: d.email, createdAt: d.createdAt }))
+}
+
 /* ----------------------------- video-call appointments ----------------------------- */
 
 export interface Appointment {

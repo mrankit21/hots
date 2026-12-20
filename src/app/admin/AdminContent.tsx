@@ -84,6 +84,30 @@ export function AdminContent() {
         </div>
       </div>
 
+      <AdminCard title="Welcome popup" description="Opens about 3–4 seconds after someone lands on the site. Change the photo and words every week. “Join the circle” saves the visitor’s details and takes them to your WhatsApp group.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="flex items-center gap-3 text-[14px] sm:col-span-2">
+            <input type="checkbox" checked={draft.popupEnabled !== false} onChange={(e) => set('popupEnabled', e.target.checked)} className="size-4 accent-[#1f150e]" />
+            Show the welcome popup
+          </label>
+          <div className="sm:col-span-2">
+            <MediaPair title="Popup photo" aspect="aspect-[16/10]" laptop={draft.popupImage ?? ''} phone={draft.popupImageMobile ?? ''} onChange={(m) => { set('popupImage', m.laptop); set('popupImageMobile', m.phone) }} note="Best size: 1600 × 1000 px (16:10, landscape). Use the same crop for laptop and phone. Keep the subject in the middle. Leave empty to use the default HOTS photo." />
+          </div>
+          <Field label="Small line">
+            <input className={adminInput} placeholder="The HOTS Circle" value={draft.popupEyebrow ?? ''} onChange={setText('popupEyebrow')} />
+          </Field>
+          <Field label="Button text">
+            <input className={adminInput} placeholder="Join the circle" value={draft.popupButton ?? ''} onChange={setText('popupButton')} />
+          </Field>
+          <Field label="Title" className="sm:col-span-2">
+            <input className={adminInput} placeholder="Welcome to the House of the Sarees" value={draft.popupTitle ?? ''} onChange={setText('popupTitle')} />
+          </Field>
+          <Field label="Italic line" className="sm:col-span-2">
+            <textarea rows={2} className={adminTextarea} placeholder="Be the first to see new arrivals, festive edits and bridal appointments." value={draft.popupText ?? ''} onChange={setText('popupText')} />
+          </Field>
+        </div>
+        <a href="/api/admin/circle" className="mt-4 inline-block text-[13.5px] underline">Download circle sign-ups (CSV)</a>
+      </AdminCard>
       <AdminCard title="Brand & announcement">
         <div className="mb-4"><LogoPlaces draft={draft} set={set} /></div>
         <div className="grid gap-4 sm:grid-cols-2">

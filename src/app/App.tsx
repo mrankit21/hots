@@ -9,6 +9,7 @@ import { CurrencySelector } from './components/CurrencySelector'
 import { Footer } from './components/Footer'
 import { Header } from './components/Header'
 import { Spinner } from './components/ui'
+import { WelcomePopup } from './components/WelcomePopup'
 import { WhatsAppButton } from './components/WhatsAppButton'
 import { CartProvider } from './lib/cart'
 import { CurrencyProvider } from './lib/currency'
@@ -88,6 +89,7 @@ function Shell() {
       {!isAdmin && (
         <>
           <WhatsAppButton />
+          <WelcomePopup />
           {brand.showCurrencySelector && <CurrencySelector />}
         </>
       )}
