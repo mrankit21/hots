@@ -173,14 +173,18 @@ export interface ClientStory { name: string; quote: string; videoSrc: string; mo
 export const SLOTS = ['11:00', '12:00', '13:00', '15:00', '16:00', '17:00']
 export interface Appointment { id: string; name: string; phone: string; date: string; time: string; note: string; status: 'new' | 'confirmed' | 'cancelled' }
 
+/** In the order they appear on the homepage. Each can be switched on or off in Admin → Homepage sections. */
 export const HOME_SECTIONS = [
-  { id: 'stories', label: 'Client video stories' },
-  { id: 'festive', label: 'Festive edit' },
-  { id: 'budget', label: 'Wedding guest budget edit' },
-  { id: 'sarees', label: 'Saree edit' },
+  { id: 'collections', label: 'The HOTS Collections — Drapes for every chapter' },
+  { id: 'arrivals', label: 'Fresh off the loom — New arrivals' },
+  { id: 'festive', label: 'The festive edit' },
+  { id: 'budget', label: 'Wedding guest edit, by budget' },
+  { id: 'sarees', label: 'The saree edit' },
   { id: 'ceremonies', label: 'For every ceremony' },
   { id: 'ready', label: 'Ready to ship' },
   { id: 'weaves', label: 'Shop by weave' },
+  { id: 'stories', label: 'Client video stories' },
+  { id: 'bestsellers', label: 'Best sellers' },
   { id: 'faq', label: 'FAQ and about text' },
 ] as const
 export type HomeSectionId = (typeof HOME_SECTIONS)[number]['id']

@@ -1,4 +1,4 @@
-import { Check, ExternalLink, FileText, FolderTree, LayoutDashboard, Lock, LogOut, MessageSquareQuote, Package, Pencil, Plus, Receipt, Ticket, Trash2, Users } from 'lucide-react'
+import { Check, ExternalLink, FileText, FolderTree, LayoutDashboard, LayoutList, Lock, LogOut, MessageSquareQuote, Package, Pencil, Plus, Receipt, Ticket, Trash2, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -14,11 +14,12 @@ import { ProductPlaceholder } from '../components/Placeholder'
 import { Button, Field, Modal, Spinner, Stars, StatusPill } from '../components/ui'
 import { AdminCalls, AdminReturns } from './Phase6Admin'
 import { AdminContent } from './AdminContent'
+import { AdminSections } from './AdminSections'
 import { AdminProducts } from './AdminProducts'
 import { MediaPair } from './MediaPicker'
 import { AdminCard, adminInput, adminTextarea } from './parts'
 
-type TabKey = 'overview' | 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'reviews' | 'content' | 'calls'
+type TabKey = 'overview' | 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'reviews' | 'sections' | 'content' | 'calls'
 
 const TABS: { key: TabKey; label: string; icon: typeof Package }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
@@ -29,6 +30,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Package }[] = [
   { key: 'coupons', label: 'Coupons', icon: Ticket },
   { key: 'reviews', label: 'Reviews', icon: MessageSquareQuote },
   { key: 'calls', label: 'Calls & returns', icon: FileText },
+  { key: 'sections', label: 'Homepage sections', icon: LayoutList },
   { key: 'content', label: 'Website content', icon: FileText },
 ]
 
@@ -153,6 +155,7 @@ export function Admin() {
           {tab === 'coupons' && <CouponsTab />}
           {tab === 'reviews' && <ReviewsTab />}
           {tab === 'calls' && <><AdminCalls /><AdminReturns /></>}
+          {tab === 'sections' && <AdminSections />}
           {tab === 'content' && <AdminContent />}
         </main>
       </div>

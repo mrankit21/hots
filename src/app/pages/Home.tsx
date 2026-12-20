@@ -1,6 +1,7 @@
 import { RefreshCcw, ShieldCheck, Truck } from 'lucide-react'
 import { Link } from 'react-router'
 
+import type { HomeSectionId } from '../../shared/types'
 import { money } from '../lib/format'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
@@ -26,6 +27,7 @@ import { Container, Reveal } from '../components/ui'
  */
 export function Home() {
   const { settings, categories, products } = useStore()
+  const on = (id: HomeSectionId) => !settings.hiddenSections?.includes(id)
   useSeo('HOTS — House of the Sarees | Premium Indian Ethnic Fashion', settings.heroText)
 
   const sorted = [...products].sort((a, b) => b.createdAt - a.createdAt)
@@ -45,14 +47,14 @@ export function Home() {
       <HeroSlider />
       <BrandTicker />
 
-      <FeaturedCollections categories={categories} />
-      <NewArrivalsCarousel products={newArrivals} />
+      {on('collections') && <FeaturedCollections categories={categories} />}
+      {on('arrivals') && <NewArrivalsCarousel products={newArrivals} />}
       <HomeSections />
       <BrandStory />
       <ClientStories />
       <SignatureCampaign />
 
-      {bestsellers.length > 0 && (
+      {on('bestsellers') && bestsellers.length > 0 && (
         <section className="pt-20 sm:pt-32" aria-labelledby="bestsellers-heading">
           <Container>
             <Reveal>

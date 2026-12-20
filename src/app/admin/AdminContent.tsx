@@ -2,7 +2,7 @@ import { LogoPlaces } from './LogoPlaces'
 import { Plus, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 
-import { HOME_SECTIONS, type Settings, type Testimonial } from '../../shared/types'
+import type { Settings, Testimonial } from '../../shared/types'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
 import { useStore } from '../lib/store'
@@ -123,24 +123,6 @@ export function AdminContent() {
           <Field label="Announcement bar" hint="Shown at the very top of every page. Leave a single space to hide it." className="sm:col-span-2">
             <input className={adminInput} value={draft.announcement} onChange={setText('announcement')} />
           </Field>
-        </div>
-      </AdminCard>
-
-      <AdminCard title="Homepage sections">
-        <div className="grid gap-3 sm:grid-cols-2">
-          {HOME_SECTIONS.map((s) => (
-            <label key={s.id} className="flex items-center gap-3 text-[13.5px]">
-              <input
-                type="checkbox"
-                checked={!draft.hiddenSections?.includes(s.id)}
-                onChange={(e) => {
-                  const rest = (draft.hiddenSections ?? []).filter((id) => id !== s.id)
-                  set('hiddenSections', e.target.checked ? rest : [...rest, s.id])
-                }}
-              />
-              {s.label}
-            </label>
-          ))}
         </div>
       </AdminCard>
 
