@@ -8,7 +8,7 @@ import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
 import { useStore } from '../lib/store'
 import { MediaPair, MediaSlot } from './MediaPicker'
-import { AdminCard } from './parts'
+import { AdminCard, JumpMenu } from './parts'
 
 type SettingsKey = keyof Settings
 
@@ -152,6 +152,7 @@ export function AdminSectionImages() {
             {filled} of {total} homepage covers uploaded. Upload everything, then press Save once. Product photos stay in Products.
           </p>
         </div>
+        <div className="w-full sm:order-last"><JumpMenu /></div>
         <div className="flex items-center gap-3">
           {unsaved && state !== 'saving' && <span className="text-[12.5px] text-accent">Unsaved changes</span>}
           {state === 'saved' && <span className="text-[13px] text-[#3d6b3c]">Saved. Website updated.</span>}

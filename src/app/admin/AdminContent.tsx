@@ -10,7 +10,7 @@ import { Button, Field, Spinner } from '../components/ui'
 import { StoryEditors } from './Phase6Admin'
 import { HeroSlidesEditor } from './HeroSlidesEditor'
 import { MediaPair } from './MediaPicker'
-import { AdminCard, adminInput, adminTextarea } from './parts'
+import { AdminCard, JumpMenu, adminInput, adminTextarea } from './parts'
 
 export function AdminContent() {
   const { refresh } = useStore()
@@ -70,6 +70,7 @@ export function AdminContent() {
 
   return (
     <form onSubmit={save} className="flex flex-col gap-5">
+      <div className="sticky top-16 z-20 rounded-card border border-line bg-bg/95 p-2 backdrop-blur"><JumpMenu /></div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="font-display text-[34px] leading-none">Website content</h1>

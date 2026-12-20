@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 
 export function AdminCard({ title, action, children, description }: { title?: string; action?: ReactNode; children: ReactNode; description?: string }) {
   return (
-    <section className="rounded-card border border-line bg-surface p-5 sm:p-6">
+    <section data-jump={title ? true : undefined} className="scroll-mt-44 rounded-card border border-line bg-surface p-5 sm:p-6">
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -19,3 +19,31 @@ export function AdminCard({ title, action, children, description }: { title?: st
 
 export const adminInput = 'h-10 w-full min-w-0 rounded-control border border-line-strong bg-bg px-3 text-[13.5px] text-fg placeholder:text-faint transition-colors focus:border-fg focus:outline-none disabled:opacity-60'
 export const adminTextarea = 'w-full min-w-0 rounded-control border border-line-strong bg-bg px-3 py-2.5 text-[13.5px] leading-relaxed text-fg placeholder:text-faint transition-colors focus:border-fg focus:outline-none disabled:opacity-60'
+
+/** "Jump to section" dropdown. Lists every titled card on the page; picking one scrolls straight to it. */
+export function JumpMenu() {
+  const [items, setItems] = useState<{ id: string; label: string }[]>([])
+  useEffect(() => {
+    const els = [...document.querySelectorAll<HTMLElement>('[data-jump]')]
+    setItems(
+      els.map((el, i) => {
+        if (!el.id) el.id = `jump-${i}`
+        return { id: el.id, label: el.querySelector('h2')?.textContent ?? `Section ${i + 1}` }
+      }),
+    )
+  }, [])
+  if (items.length < 2) return null
+  return (
+    <select
+      aria-label="Jump to section"
+      value=""
+      onChange={(e) => document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+      className={`${adminInput} w-full font-medium`}
+    >
+      <option value="">Section pe jao ↓</option>
+      {items.map((it) => (
+        <option key={it.id} value={it.id}>{it.label}</option>
+      ))}
+    </select>
+  )
+}
