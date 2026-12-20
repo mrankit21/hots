@@ -38,9 +38,7 @@ export function Header() {
     if (!isHome) return
     const update = () => {
       const y = window.scrollY
-      const hero = document.getElementById('hero')
-      const heroEnd = hero ? hero.offsetTop + hero.offsetHeight : window.innerHeight
-      setScrollTone(y < 24 ? 'clear' : y < heroEnd - 90 ? 'dark' : 'light')
+      setScrollTone(y < 24 ? 'clear' : 'dark')
     }
     update()
     window.addEventListener('scroll', update, { passive: true })
