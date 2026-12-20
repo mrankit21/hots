@@ -20,7 +20,7 @@ export function Logo({ className, onDark = false, onClick }: { className?: strin
   return (
     <Link to="/" onClick={onClick} className={cx('flex items-center gap-2 leading-none', className)} aria-label={`${fullName} — home`}>
       {image ? (
-        <Media src={image} alt={name} eager className="h-12 w-auto max-w-[150px] rounded-control object-contain sm:h-14" />
+        <Media src={image} alt={name} eager className={cx('h-[58px] w-auto max-w-[200px] rounded-control object-contain sm:h-[68px] sm:max-w-[240px]', onDark ? 'logo-bold-dark' : 'logo-bold')} />
       ) : (
         <>
           <span className="flex flex-col items-center">

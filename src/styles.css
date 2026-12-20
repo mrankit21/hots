@@ -168,3 +168,11 @@
   font-family: 'Mrs Saint Delafield', 'Snell Roundhand', cursive;
   font-weight: 400;
 }
+
+/* Bolder, higher-contrast logo: deeper colour plus a hair of outline so thin strokes read clearly on phones. */
+.logo-bold {
+  filter: contrast(1.45) saturate(1.35) brightness(0.82) drop-shadow(0 0 0.5px rgb(70 0 20 / 0.95)) drop-shadow(0 0 0.5px rgb(70 0 20 / 0.95));
+}
+.logo-bold-dark {
+  filter: contrast(1.25) saturate(1.2) drop-shadow(0 0 0.5px rgb(255 255 255 / 0.5));
+}

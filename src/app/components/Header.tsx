@@ -86,7 +86,7 @@ export function Header() {
         <div aria-hidden className={cx('pointer-events-none absolute inset-0 border-b border-white/10 bg-[#150e09]/80 backdrop-blur-xl transition-opacity duration-500', tone === 'dark' ? 'opacity-100' : 'opacity-0')} />
         <div aria-hidden className={cx('pointer-events-none absolute inset-0 border-b border-line bg-bg/95 backdrop-blur-xl transition-opacity duration-500', tone === 'light' ? 'opacity-100' : 'opacity-0')} />
 
-        <div className="relative mx-auto grid h-[64px] max-w-[1480px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[76px] sm:px-8">
+        <div className="relative mx-auto grid h-[76px] max-w-[1480px] grid-cols-[1fr_auto_1fr] items-center px-4 sm:h-[88px] sm:px-8">
           <div className="flex items-center gap-0.5">
             <button type="button" aria-label="Open menu" onClick={() => setMenuOpen(true)} className={cx(iconBtn, '-ml-2.5 sm:-ml-2')}>
               <Menu className="size-[22px]" strokeWidth={1.4} />

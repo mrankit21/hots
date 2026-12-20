@@ -55,7 +55,7 @@ export function MobileNavigation({ open, onClose }: { open: boolean; onClose: ()
         >
           <div className="pointer-events-none absolute -right-40 -top-40 size-[640px] rounded-full bg-gold/10 blur-3xl" aria-hidden />
           <div className="relative mx-auto flex min-h-full max-w-[1480px] flex-col px-5 pb-10 sm:px-8">
-            <div className="grid h-[68px] shrink-0 grid-cols-[1fr_auto_1fr] items-center sm:h-[76px]">
+            <div className="grid h-[76px] shrink-0 grid-cols-[1fr_auto_1fr] items-center sm:h-[88px]">
               <button
                 ref={closeRef}
                 type="button"
