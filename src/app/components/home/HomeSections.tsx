@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import { faqs } from '../../../data/pages'
 import { CEREMONIES, SAREE_EDIT, WEAVES, sectionKey, type HomeSectionId, type Product, type SectionGroup } from '../../../shared/types'
+import { homeProductLists } from '../../lib/homeProducts'
 import { useStore } from '../../lib/store'
 import { Media, useDeviceSrc } from '../Media'
 import { EditorialPlaceholder } from '../Placeholder'
@@ -111,8 +112,7 @@ export function HomeSections() {
   const { products, settings } = useStore()
   const on = (id: HomeSectionId) => !settings.hiddenSections?.includes(id)
 
-  const festive = products.filter((p) => p.collections.includes('festive-wear') || p.occasions.includes('Festive'))
-  const ready = products.filter((p) => p.readyToShip && p.stock > 0)
+  const { festive, ready } = homeProductLists(products)
   // A tile shows when its cover was uploaded in Admin → Section images, or when products exist for it.
   const hasCover = (g: SectionGroup, n: string) => Boolean(settings.sectionImages?.[sectionKey(g, n)]?.image)
   const sarees: TileData[] = SAREE_EDIT.flatMap((w) => {

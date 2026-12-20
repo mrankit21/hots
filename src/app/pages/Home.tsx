@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 
 import type { HomeSectionId } from '../../shared/types'
 import { money } from '../lib/format'
+import { homeProductLists } from '../lib/homeProducts'
 import { useSeo } from '../lib/seo'
 import { useStore } from '../lib/store'
 import { BrandTicker } from '../components/BrandTicker'
@@ -31,11 +32,7 @@ export function Home() {
   const on = (id: HomeSectionId) => !settings.hiddenSections?.includes(id)
   useSeo('HOTS — House of the Sarees | Premium Indian Ethnic Fashion', settings.heroText)
 
-  const sorted = [...products].sort((a, b) => b.createdAt - a.createdAt)
-  const fresh = sorted.filter((p) => p.isNew)
-  const newArrivals = (fresh.length ? fresh : sorted).slice(0, 8)
-  const sellers = products.filter((p) => p.bestseller)
-  const bestsellers = (sellers.length ? sellers : products.filter((p) => p.featured)).slice(0, 4)
+  const { arrivals: newArrivals, bestsellers } = homeProductLists(products)
 
   const trustPoints = [
     { icon: Truck, title: `Complimentary shipping over ${money(settings.freeShippingAt)}`, body: 'Carefully packed in recycled boxes.' },

@@ -2,10 +2,11 @@ import { Save } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { heroSlides as heroDefaults } from '../../config/heroSlides'
-import { CEREMONIES, HOME_SECTIONS, SAREE_EDIT, WEAVES, sectionKey, type Category, type HeroSlideContent, type SectionGroup, type SectionImage, type Settings } from '../../shared/types'
+import { CEREMONIES, HOME_SECTIONS, SAREE_EDIT, WEAVES, sectionKey, type Category, type HeroSlideContent, type Product, type SectionGroup, type SectionImage, type Settings } from '../../shared/types'
 import { Button, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
+import { homeProductLists } from '../lib/homeProducts'
 import { useStore } from '../lib/store'
 import { MediaPair, MediaSlot } from './MediaPicker'
 import { AdminCard, JumpMenu } from './parts'
@@ -28,6 +29,8 @@ const NO_COVER: Record<string, string> = {
 }
 /** Product sections that can have a cover banner above them on the homepage. */
 const COVER_SECTIONS = ['arrivals', 'festive', 'budget', 'ready', 'bestsellers']
+/** Sections whose cards are products: each product shown there gets its own photo slot below the banner. */
+const PRODUCT_SECTIONS = ['arrivals', 'festive', 'ready', 'bestsellers'] as const
 const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)
 const slots = (list: string[] | undefined, n: number) => Array.from({ length: n }, (_, i) => list?.[i] ?? '')
 const heroOf = (s: Settings): HeroSlideContent[] => (s.heroSlides.length ? s.heroSlides : heroDefaults.map(({ id: _id, ...slide }) => slide))
@@ -49,15 +52,18 @@ export function AdminSectionImages() {
   const [cats, setCats] = useState<Category[]>([])
   const [dirty, setDirty] = useState<Set<SettingsKey>>(new Set())
   const [dirtyCats, setDirtyCats] = useState<Set<string>>(new Set())
+  const [products, setProducts] = useState<Product[]>([])
+  const [dirtyProducts, setDirtyProducts] = useState<Set<string>>(new Set())
   const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [message, setMessage] = useState('')
   const [loadError, setLoadError] = useState('')
 
   useEffect(() => {
-    Promise.all([api<{ settings: Settings }>('/api/admin/settings'), api<{ categories: Category[] }>('/api/admin/categories')])
-      .then(([a, b]) => {
+    Promise.all([api<{ settings: Settings }>('/api/admin/settings'), api<{ categories: Category[] }>('/api/admin/categories'), api<{ products: Product[] }>('/api/admin/products')])
+      .then(([a, b, c]) => {
         setS(a.settings)
         setCats([...b.categories].sort((x, y) => x.sort - y.sort))
+        setProducts(c.products)
       })
       .catch((err) => setLoadError(errorMessage(err)))
   }, [])
@@ -90,6 +96,26 @@ export function AdminSectionImages() {
     setDirtyCats((d) => new Set(d).add(id))
     setState('idle')
   }
+  /** The first photo of a product is the one shown on every product card. Saved with Save, like the other covers. */
+  function setProductPhoto(id: string, m: { laptop: string; phone: string }) {
+    setProducts((list) =>
+      list.map((p) => {
+        if (p.id !== id) return p
+        const images = [...p.images]
+        const mobile = images.map((_, i) => p.imagesMobile?.[i] ?? '')
+        if (!m.laptop && !m.phone) {
+          images.shift()
+          mobile.shift()
+        } else {
+          images[0] = m.laptop || m.phone
+          mobile[0] = m.laptop ? m.phone : ''
+        }
+        return { ...p, images, imagesMobile: mobile }
+      }),
+    )
+    setDirtyProducts((d) => new Set(d).add(id))
+    setState('idle')
+  }
   function setTile(key: string, m: { laptop: string; phone: string }) {
     const next: Record<string, SectionImage> = { ...(cur.sectionImages ?? {}) }
     if (m.laptop || m.phone) next[key] = { image: m.laptop, imageMobile: m.phone }
@@ -112,16 +138,18 @@ export function AdminSectionImages() {
   const hero = heroOf(cur)
   const tileMap = cur.sectionImages ?? {}
   const homeCats = cats.slice(0, 5)
+  const lists = homeProductLists(products)
   const filled =
     homeCats.filter((c) => c.image).length +
     tiles.filter((t) => tileMap[sectionKey(t.group, t.name)]?.image).length +
     COVER_SECTIONS.filter((id) => tileMap[sectionKey('section', id)]?.image).length +
+    new Set(PRODUCT_SECTIONS.flatMap((id) => lists[id]).filter((p) => (products.find((x) => x.id === p.id) ?? p).images[0]).map((p) => p.id)).size +
     hero.filter((h) => h.poster || h.videoSrc).length +
     [cur.storyImage, cur.bannerImage, cur.popupImage].filter(Boolean).length +
     slots(cur.gallery, 6).filter(Boolean).length +
     slots(cur.storyPhotos, 4).filter(Boolean).length
-  const total = homeCats.length + tiles.length + COVER_SECTIONS.length + hero.length + 3 + 6 + 4
-  const unsaved = dirty.size + dirtyCats.size > 0
+  const total = homeCats.length + tiles.length + COVER_SECTIONS.length + new Set(PRODUCT_SECTIONS.flatMap((id) => lists[id]).map((p) => p.id)).size + hero.length + 3 + 6 + 4
+  const unsaved = dirty.size + dirtyCats.size + dirtyProducts.size > 0
 
   async function save() {
     setState('saving')
@@ -137,8 +165,22 @@ export function AdminSectionImages() {
         if (!c) continue
         await api(`/api/admin/categories/${id}`, { method: 'PUT', json: { name: c.name, slug: c.slug, description: c.description, kind: c.kind, sort: c.sort, image: c.image, imageMobile: c.imageMobile ?? '' } })
       }
+      for (const id of dirtyProducts) {
+        const p = products.find((x) => x.id === id)
+        if (!p) continue
+        await api(`/api/admin/products/${id}`, {
+          method: 'PUT',
+          json: {
+            name: p.name, slug: p.slug, category: p.category, collections: p.collections, price: p.price, compareAt: p.compareAt ?? null, stock: p.stock,
+            badge: p.badge ?? null, fabric: p.fabric, weave: p.weave, readyToShip: p.readyToShip, description: p.description, care: p.care,
+            occasions: p.occasions, colors: p.colors, sizes: p.sizes, images: p.images, imagesMobile: p.imagesMobile ?? [],
+            featured: p.featured, isNew: p.isNew, bestseller: p.bestseller,
+          },
+        })
+      }
       setDirty(new Set())
       setDirtyCats(new Set())
+      setDirtyProducts(new Set())
       await refresh()
       setState('saved')
     } catch (err) {
@@ -147,6 +189,29 @@ export function AdminSectionImages() {
     }
   }
 
+  const productPhotos = (id: (typeof PRODUCT_SECTIONS)[number]) => {
+    const items = lists[id]
+    return (
+      <div className="mt-5">
+        <p className="text-[13.5px] font-medium">Product photos shown in this section</p>
+        <p className="mb-3 mt-0.5 text-[11.5px] text-faint">The first photo of each product. It is the same photo as in Products, so changing it here changes it everywhere.</p>
+        {items.length === 0 ? (
+          <p className="text-[13px] text-muted">No products show here yet. Add products in Products first.</p>
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {items.map((raw) => {
+              const p = products.find((x) => x.id === raw.id) ?? raw
+              return (
+                <Cell key={p.id} title={p.name}>
+                  <MediaPair aspect="aspect-[3/4]" laptop={p.images[0] ?? ''} phone={p.imagesMobile?.[0] ?? ''} onChange={(m) => setProductPhoto(p.id, m)} />
+                </Cell>
+              )
+            })}
+          </div>
+        )}
+      </div>
+    )
+  }
   const tileGroup = (group: SectionGroup, names: string[]) => (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {names.map((name) => {
@@ -215,9 +280,12 @@ export function AdminSectionImages() {
           ) : sec.id === 'weaves' ? (
             tileGroup('weave', WEAVES)
           ) : COVER_SECTIONS.includes(sec.id) ? (
-            <Cell title="Section cover (banner above the products)" hint="Wide on laptop (2100 × 900 px), tall on phone (1200 × 1500 px). Product photos are still uploaded in Products.">
-              <MediaPair aspect="aspect-[16/9]" allow={['image']} laptop={tileMap[sectionKey('section', sec.id)]?.image ?? ''} phone={tileMap[sectionKey('section', sec.id)]?.imageMobile ?? ''} onChange={(m) => setTile(sectionKey('section', sec.id), m)} />
-            </Cell>
+            <>
+              <Cell title="Section cover (banner above the products)" hint={`Optional. Wide on laptop (2100 × 900 px), tall on phone (1200 × 1500 px).${sec.id === 'budget' ? '' : ' The product photos are below.'}`}>
+                <MediaPair aspect="aspect-[16/9]" allow={['image']} laptop={tileMap[sectionKey('section', sec.id)]?.image ?? ''} phone={tileMap[sectionKey('section', sec.id)]?.imageMobile ?? ''} onChange={(m) => setTile(sectionKey('section', sec.id), m)} />
+              </Cell>
+              {(PRODUCT_SECTIONS as readonly string[]).includes(sec.id) && productPhotos(sec.id as (typeof PRODUCT_SECTIONS)[number])}
+            </>
           ) : (
             <p className="text-[13px] text-muted">{NO_COVER[sec.id]}</p>
           )}
