@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
 export function AdminCard({ title, action, children, description }: { title?: string; action?: ReactNode; children: ReactNode; description?: string }) {
   return (
@@ -20,21 +20,26 @@ export function AdminCard({ title, action, children, description }: { title?: st
 export const adminInput = 'h-10 w-full min-w-0 rounded-control border border-line-strong bg-bg px-3 text-[13.5px] text-fg placeholder:text-faint transition-colors focus:border-fg focus:outline-none disabled:opacity-60'
 export const adminTextarea = 'w-full min-w-0 rounded-control border border-line-strong bg-bg px-3 py-2.5 text-[13.5px] leading-relaxed text-fg placeholder:text-faint transition-colors focus:border-fg focus:outline-none disabled:opacity-60'
 
-/** "Jump to section" dropdown. Lists every titled card on the page; picking one scrolls straight to it. */
+/**
+ * "Jump to section" dropdown. Lists every element marked data-jump (inside the same form if there is one,
+ * otherwise on the page). Label = data-label, or the card's heading. Picking one scrolls straight to it.
+ */
 export function JumpMenu() {
+  const ref = useRef<HTMLSelectElement>(null)
   const [items, setItems] = useState<{ id: string; label: string }[]>([])
   useEffect(() => {
-    const els = [...document.querySelectorAll<HTMLElement>('[data-jump]')]
+    const root: ParentNode = ref.current?.closest('form') ?? document
+    const els = [...root.querySelectorAll<HTMLElement>('[data-jump]')]
     setItems(
       els.map((el, i) => {
-        if (!el.id) el.id = `jump-${i}`
-        return { id: el.id, label: el.querySelector('h2')?.textContent ?? `Section ${i + 1}` }
+        if (!el.id) el.id = `jump-${i}-${Math.random().toString(36).slice(2, 6)}`
+        return { id: el.id, label: el.dataset.label ?? el.querySelector('h2')?.textContent ?? `Section ${i + 1}` }
       }),
     )
   }, [])
-  if (items.length < 2) return null
   return (
     <select
+      ref={ref}
       aria-label="Jump to section"
       value=""
       onChange={(e) => document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth', block: 'start' })}

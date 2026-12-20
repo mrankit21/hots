@@ -9,6 +9,7 @@ import { errorMessage, money, slugify } from '../lib/format'
 import { useStore } from '../lib/store'
 import { ProductImage } from '../components/Placeholder'
 import { Button, Field, Modal, Spinner } from '../components/ui'
+import { JumpMenu } from './parts'
 import { MediaPair } from './MediaPicker'
 import { AdminCard, adminInput, adminTextarea } from './parts'
 
@@ -278,6 +279,8 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
       }
     >
       <form id="product-form" onSubmit={submit} className="grid gap-4 p-6 sm:grid-cols-2">
+        <div className="sticky top-0 z-10 -mx-2 -mt-2 bg-surface px-2 pb-2 pt-2 sm:col-span-2"><JumpMenu /></div>
+        <div data-jump data-label="1. Basics" className="-mb-4 h-0 scroll-mt-20 sm:col-span-2" />
         <Field label="Product name" className="sm:col-span-2">
           <input
             required
@@ -322,7 +325,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </Field>
 
         {collections.length > 0 && (
-          <div className="sm:col-span-2">
+          <div data-jump data-label="2. Collections" className="scroll-mt-20 sm:col-span-2">
             <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Collections</p>
             <div className="flex flex-wrap gap-2">
               {collections.map((c) => (
@@ -340,6 +343,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           </div>
         )}
 
+        <div data-jump data-label="3. Price & stock" className="-mb-4 h-0 scroll-mt-20 sm:col-span-2" />
         <Field label="Selling price (₹)">
           <input required type="number" min={1} value={draft.price} onChange={(e) => set('price', e.target.value)} placeholder="12800" className={adminInput} />
         </Field>
@@ -354,6 +358,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           <input value={draft.sizes} onChange={(e) => set('sizes', e.target.value)} placeholder="XS, S, M, L, XL" className={adminInput} />
         </Field>
 
+        <div data-jump data-label="4. Weave, fabric, occasions" className="-mb-4 h-0 scroll-mt-20 sm:col-span-2" />
         <Field label="Weave / style" hint="Pick from the list or type your own." className="sm:col-span-2">
           <input list="weave-options" value={draft.weave} onChange={(e) => set('weave', e.target.value)} placeholder="Banarasi" className={adminInput} />
           <datalist id="weave-options">
@@ -384,6 +389,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           </div>
         </div>
 
+        <div data-jump data-label="5. Description & care" className="-mb-4 h-0 scroll-mt-20 sm:col-span-2" />
         <Field label="Description" className="sm:col-span-2">
           <textarea required rows={4} value={draft.description} onChange={(e) => set('description', e.target.value)} placeholder="Describe the weave, colour, border and pallu…" className={adminTextarea} />
         </Field>
@@ -392,7 +398,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </Field>
 
         {/* Colours */}
-        <div className="sm:col-span-2">
+        <div data-jump data-label="6. Colours" className="scroll-mt-20 sm:col-span-2">
           <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Colours available</p>
           <div className="flex flex-col gap-2">
             {draft.colors.map((c, i) => (
@@ -427,7 +433,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
         </div>
 
         {/* Photos and videos: each one has a laptop upload and a phone upload */}
-        <div className="sm:col-span-2">
+        <div data-jump data-label="7. Photos & videos" className="scroll-mt-20 sm:col-span-2">
           <p className="mb-1.5 text-[12px] font-medium tracking-wide text-muted">Product photos or videos (up to 8)</p>
           {draft.media.length === 0 && (
             <p className="mb-3 rounded-control bg-surface-2/70 px-3.5 py-2.5 text-[12px] text-muted">Nothing uploaded yet — the storefront shows an art placeholder in the product’s first colour. Add a photo or video to replace it.</p>
@@ -455,7 +461,7 @@ function ProductForm({ product, categories, onClose, onSaved }: { product: Produ
           )}
         </div>
 
-        <div className="flex flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
+        <div data-jump data-label="8. Badges (New, Bestseller…)" className="flex scroll-mt-20 flex-wrap gap-x-6 gap-y-2 sm:col-span-2">
           {(
             [
               ['featured', 'Show in Featured / homepage pick'],

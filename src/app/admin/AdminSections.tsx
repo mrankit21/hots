@@ -6,7 +6,7 @@ import { api } from '../lib/api'
 import { cx } from '../lib/cx'
 import { errorMessage } from '../lib/format'
 import { useStore } from '../lib/store'
-import { AdminCard } from './parts'
+import { AdminCard, JumpMenu } from './parts'
 
 /** Admin → Homepage sections: switch each homepage section on or off. Changes go live straight away. */
 export function AdminSections() {
@@ -55,6 +55,8 @@ export function AdminSections() {
         </p>
       </div>
 
+      <div className="sticky top-16 z-20 rounded-card border border-line bg-bg/95 p-2 backdrop-blur"><JumpMenu /></div>
+
       {error && <p role="alert" className="rounded-control bg-[#f8e7e2] px-4 py-3 text-[13.5px] text-[#8f2f20]">{error}</p>}
 
       <AdminCard>
@@ -62,7 +64,7 @@ export function AdminSections() {
           {HOME_SECTIONS.map((s, i) => {
             const on = !hidden.includes(s.id)
             return (
-              <li key={s.id} className="flex items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
+              <li key={s.id} data-jump data-label={`${i + 1}. ${s.label}`} className="flex scroll-mt-44 items-center justify-between gap-4 py-4 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <p className="text-[14.5px] font-medium">
                     <span className="mr-2 tabular-nums text-faint">{i + 1}.</span>
