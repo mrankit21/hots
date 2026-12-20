@@ -1,4 +1,4 @@
-import { Check, ExternalLink, FileText, FolderTree, LayoutDashboard, LayoutList, Lock, LogOut, MessageSquareQuote, Package, Pencil, Plus, Receipt, Ticket, Trash2, Users } from 'lucide-react'
+import { Check, ExternalLink, FileText, FolderTree, Images, LayoutDashboard, LayoutList, Lock, LogOut, MessageSquareQuote, Package, Pencil, Plus, Receipt, Ticket, Trash2, Users } from 'lucide-react'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router'
 
@@ -15,14 +15,15 @@ import { Button, Field, Modal, Spinner, Stars, StatusPill } from '../components/
 import { AdminCalls, AdminReturns } from './Phase6Admin'
 import { AdminContent } from './AdminContent'
 import { AdminSections } from './AdminSections'
+import { AdminSectionImages } from './AdminSectionImages'
 import { AdminProducts } from './AdminProducts'
-import { MediaPair } from './MediaPicker'
 import { AdminCard, adminInput, adminTextarea } from './parts'
 
-type TabKey = 'overview' | 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'reviews' | 'sections' | 'content' | 'calls'
+type TabKey = 'overview' | 'products' | 'categories' | 'orders' | 'customers' | 'coupons' | 'reviews' | 'covers' | 'sections' | 'content' | 'calls'
 
 const TABS: { key: TabKey; label: string; icon: typeof Package }[] = [
   { key: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { key: 'covers', label: 'Section images', icon: Images },
   { key: 'products', label: 'Products', icon: Package },
   { key: 'categories', label: 'Categories', icon: FolderTree },
   { key: 'orders', label: 'Orders', icon: Receipt },
@@ -148,6 +149,7 @@ export function Admin() {
         </aside>
         <main className="min-w-0 flex-1">
           {tab === 'overview' && <><LaunchCheck /><OverviewTab /></>}
+          {tab === 'covers' && <AdminSectionImages />}
           {tab === 'products' && <AdminProducts />}
           {tab === 'categories' && <CategoriesTab />}
           {tab === 'orders' && <OrdersTab />}
@@ -469,7 +471,7 @@ function CategoryForm({ category, onClose, onSaved }: { category: Category | nul
           <textarea rows={2} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className={adminTextarea} />
         </Field>
         <div className="sm:col-span-2">
-          <MediaPair title="Cover photo or video" aspect="aspect-[3/4]" laptop={form.image} phone={form.imageMobile} onChange={(m) => setForm({ ...form, image: m.laptop, imageMobile: m.phone })} />
+          <p className="rounded-control bg-surface-2/70 px-3.5 py-2.5 text-[12.5px] text-muted">Cover photos are uploaded together with every other homepage image in <strong>Section images</strong> (left menu).</p>
         </div>
         {error && <p className="rounded-control bg-[#f8e7e2] px-4 py-3 text-[13px] text-[#8f2f20] sm:col-span-2">{error}</p>}
       </form>

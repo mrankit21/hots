@@ -1,0 +1,249 @@
+import { Save } from 'lucide-react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+
+import { heroSlides as heroDefaults } from '../../config/heroSlides'
+import { CEREMONIES, SAREE_EDIT, WEAVES, sectionKey, type Category, type HeroSlideContent, type SectionGroup, type SectionImage, type Settings } from '../../shared/types'
+import { Button, Spinner } from '../components/ui'
+import { api } from '../lib/api'
+import { errorMessage } from '../lib/format'
+import { useStore } from '../lib/store'
+import { MediaPair, MediaSlot } from './MediaPicker'
+import { AdminCard } from './parts'
+
+type SettingsKey = keyof Settings
+
+const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)
+const slots = (list: string[] | undefined, n: number) => Array.from({ length: n }, (_, i) => list?.[i] ?? '')
+const heroOf = (s: Settings): HeroSlideContent[] => (s.heroSlides.length ? s.heroSlides : heroDefaults.map(({ id: _id, ...slide }) => slide))
+
+function Cell({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
+  return (
+    <div className="rounded-[10px] border border-line p-4">
+      <p className="text-[13.5px] font-medium">{title}</p>
+      {hint && <p className="mb-3 mt-0.5 text-[11.5px] text-faint">{hint}</p>}
+      <div className={hint ? '' : 'mt-3'}>{children}</div>
+    </div>
+  )
+}
+
+/** Admin → Section images: every homepage cover photo in one place. Upload, then press Save once. */
+export function AdminSectionImages() {
+  const { refresh } = useStore()
+  const [s, setS] = useState<Settings | null>(null)
+  const [cats, setCats] = useState<Category[]>([])
+  const [dirty, setDirty] = useState<Set<SettingsKey>>(new Set())
+  const [dirtyCats, setDirtyCats] = useState<Set<string>>(new Set())
+  const [state, setState] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
+  const [message, setMessage] = useState('')
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    Promise.all([api<{ settings: Settings }>('/api/admin/settings'), api<{ categories: Category[] }>('/api/admin/categories')])
+      .then(([a, b]) => {
+        setS(a.settings)
+        setCats([...b.categories].sort((x, y) => x.sort - y.sort))
+      })
+      .catch((err) => setLoadError(errorMessage(err)))
+  }, [])
+
+  const tiles = useMemo(
+    () => [
+      ...SAREE_EDIT.map((name) => ({ group: 'saree' as SectionGroup, name })),
+      ...CEREMONIES.map((name) => ({ group: 'ceremony' as SectionGroup, name })),
+      ...WEAVES.map((name) => ({ group: 'weave' as SectionGroup, name })),
+    ],
+    [],
+  )
+
+  if (loadError && !s) return <p className="rounded-control bg-[#f8e7e2] px-4 py-3 text-[13.5px] text-[#8f2f20]">{loadError}</p>
+  if (!s) return <div className="flex justify-center py-16"><Spinner /></div>
+  const cur = s
+
+  function set<K extends SettingsKey>(key: K, value: Settings[K]) {
+    setS((d) => (d ? { ...d, [key]: value } : d))
+    setDirty((d) => new Set(d).add(key))
+    setState('idle')
+  }
+  function setPair(a: SettingsKey, b: SettingsKey, m: { laptop: string; phone: string }) {
+    setS((d) => (d ? { ...d, [a]: m.laptop, [b]: m.phone } : d))
+    setDirty((d) => new Set(d).add(a).add(b))
+    setState('idle')
+  }
+  function setCover(id: string, m: { laptop: string; phone: string }) {
+    setCats((list) => list.map((c) => (c.id === id ? { ...c, image: m.laptop, imageMobile: m.phone } : c)))
+    setDirtyCats((d) => new Set(d).add(id))
+    setState('idle')
+  }
+  function setTile(key: string, m: { laptop: string; phone: string }) {
+    const next: Record<string, SectionImage> = { ...(cur.sectionImages ?? {}) }
+    if (m.laptop || m.phone) next[key] = { image: m.laptop, imageMobile: m.phone }
+    else delete next[key]
+    set('sectionImages', next)
+  }
+  function setList(a: 'gallery' | 'storyPhotos', b: 'galleryMobile' | 'storyPhotosMobile', n: number, i: number, m: { laptop: string; phone: string }) {
+    const laptop = slots(cur[a], n)
+    const phone = slots(cur[b], n)
+    laptop[i] = m.laptop
+    phone[i] = m.phone
+    setS((d) => (d ? { ...d, [a]: laptop, [b]: phone } : d))
+    setDirty((d) => new Set(d).add(a).add(b))
+    setState('idle')
+  }
+  function patchHero(i: number, change: Partial<HeroSlideContent>) {
+    set('heroSlides', heroOf(cur).map((h, n) => (n === i ? { ...h, ...change } : h)))
+  }
+
+  const hero = heroOf(cur)
+  const tileMap = cur.sectionImages ?? {}
+  const homeCats = cats.slice(0, 5)
+  const filled =
+    homeCats.filter((c) => c.image).length +
+    tiles.filter((t) => tileMap[sectionKey(t.group, t.name)]?.image).length +
+    hero.filter((h) => h.poster || h.videoSrc).length +
+    [cur.storyImage, cur.bannerImage, cur.popupImage].filter(Boolean).length +
+    slots(cur.gallery, 6).filter(Boolean).length +
+    slots(cur.storyPhotos, 4).filter(Boolean).length
+  const total = homeCats.length + tiles.length + hero.length + 3 + 6 + 4
+  const unsaved = dirty.size + dirtyCats.size > 0
+
+  async function save() {
+    setState('saving')
+    setMessage('')
+    try {
+      if (dirty.size) {
+        const body: Record<string, unknown> = {}
+        for (const k of dirty) body[k] = (cur as unknown as Record<string, unknown>)[k]
+        await api('/api/admin/settings', { method: 'PUT', json: body })
+      }
+      for (const id of dirtyCats) {
+        const c = cats.find((x) => x.id === id)
+        if (!c) continue
+        await api(`/api/admin/categories/${id}`, { method: 'PUT', json: { name: c.name, slug: c.slug, description: c.description, kind: c.kind, sort: c.sort, image: c.image, imageMobile: c.imageMobile ?? '' } })
+      }
+      setDirty(new Set())
+      setDirtyCats(new Set())
+      await refresh()
+      setState('saved')
+    } catch (err) {
+      setState('error')
+      setMessage(errorMessage(err))
+    }
+  }
+
+  const tileGroup = (group: SectionGroup, names: string[]) => (
+    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {names.map((name) => {
+        const e = tileMap[sectionKey(group, name)]
+        return (
+          <Cell key={name} title={name}>
+            <MediaPair aspect="aspect-[3/4]" allow={['image']} laptop={e?.image ?? ''} phone={e?.imageMobile ?? ''} onChange={(m) => setTile(sectionKey(group, name), m)} />
+          </Cell>
+        )
+      })}
+    </div>
+  )
+
+  return (
+    <div className="flex flex-col gap-5">
+      <div className="sticky top-16 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-bg/95 px-4 py-3 backdrop-blur">
+        <div>
+          <h1 className="font-display text-[30px] leading-none">Section images</h1>
+          <p className="mt-1 text-[12.5px] text-muted">
+            {filled} of {total} homepage covers uploaded. Upload everything, then press Save once. Product photos stay in Products.
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
+          {unsaved && state !== 'saving' && <span className="text-[12.5px] text-accent">Unsaved changes</span>}
+          {state === 'saved' && <span className="text-[13px] text-[#3d6b3c]">Saved. Website updated.</span>}
+          {state === 'error' && <span className="max-w-xs text-[13px] text-[#a03325]">{message}</span>}
+          <Button type="button" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
+            <Save /> Save all
+          </Button>
+        </div>
+      </div>
+
+      <AdminCard title="1. Hero slides" description="Top of the homepage. Photo or video. Texts and buttons stay in Website content.">
+        <div className="flex flex-col gap-4">
+          {hero.map((h, i) => (
+            <Cell key={i} title={`Slide ${i + 1}${h.title ? ` · ${h.title}` : ''}`}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <MediaSlot label="Laptop / desktop" aspect="aspect-[16/9]" value={h.videoSrc || h.poster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { videoSrc: url } : { poster: url, videoSrc: '' })} />
+                <MediaSlot label="Phone" aspect="aspect-[9/16]" hint="Optional. Empty = phones show the laptop upload." value={h.mobileVideoSrc || h.mobilePoster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { mobileVideoSrc: url } : { mobilePoster: url, mobileVideoSrc: '' })} />
+              </div>
+            </Cell>
+          ))}
+        </div>
+      </AdminCard>
+
+      <AdminCard title="2. Drapes for every chapter" description="The first 5 categories become the big homepage tiles, in this order (change order in Categories → sort).">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {homeCats.map((c, i) => (
+            <Cell key={c.id} title={`${i + 1}. ${c.name}`}>
+              <MediaPair aspect="aspect-[3/4]" laptop={c.image} phone={c.imageMobile ?? ''} onChange={(m) => setCover(c.id, m)} />
+            </Cell>
+          ))}
+        </div>
+        {cats.length > 5 && (
+          <details className="mt-5">
+            <summary className="cursor-pointer text-[13px] text-muted">Other categories (cover shown on their own page): {cats.length - 5}</summary>
+            <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {cats.slice(5).map((c) => (
+                <Cell key={c.id} title={c.name}>
+                  <MediaPair aspect="aspect-[3/4]" laptop={c.image} phone={c.imageMobile ?? ''} onChange={(m) => setCover(c.id, m)} />
+                </Cell>
+              ))}
+            </div>
+          </details>
+        )}
+      </AdminCard>
+
+      <AdminCard title="3. The saree edit" description="Shown on the homepage as soon as a cover is uploaded, even with no products yet.">
+        {tileGroup('saree', SAREE_EDIT)}
+      </AdminCard>
+
+      <AdminCard title="4. For every ceremony">{tileGroup('ceremony', CEREMONIES)}</AdminCard>
+
+      <AdminCard title="5. Shop by weave" description="Weaves with a cover become picture tiles. The rest stay as text buttons.">
+        {tileGroup('weave', WEAVES)}
+      </AdminCard>
+
+      <AdminCard title="6. Brand story">
+        <MediaPair aspect="aspect-[4/5]" laptop={cur.storyImage} phone={cur.storyImageMobile ?? ''} onChange={(m) => setPair('storyImage', 'storyImageMobile', m)} note="Portrait 4:5, e.g. 1200 × 1500 px." />
+      </AdminCard>
+
+      <AdminCard title="7. Signature campaign band" description="Full-width band. A photo or a video. Empty = the built-in HOTS film.">
+        <MediaPair aspect="aspect-[16/9]" laptop={cur.bannerImage} phone={cur.bannerImageMobile ?? ''} onChange={(m) => setPair('bannerImage', 'bannerImageMobile', m)} note="Wide on laptop (1920 × 1080), tall on phone (1080 × 1920)." />
+      </AdminCard>
+
+      <AdminCard title="8. Store photos" description="The cream feature band (up to 4 photos).">
+        <div className="grid gap-4 sm:grid-cols-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Cell key={i} title={`Photo ${i + 1}`}>
+              <MediaPair aspect="aspect-[4/3]" laptop={cur.storyPhotos?.[i] ?? ''} phone={cur.storyPhotosMobile?.[i] ?? ''} onChange={(m) => setList('storyPhotos', 'storyPhotosMobile', 4, i, m)} />
+            </Cell>
+          ))}
+        </div>
+      </AdminCard>
+
+      <AdminCard title="9. Instagram edit" description="6 tiles. Titles and captions stay in Website content.">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
+            <Cell key={i} title={`Tile ${i + 1}`}>
+              <MediaPair aspect="aspect-square" laptop={cur.gallery?.[i] ?? ''} phone={cur.galleryMobile?.[i] ?? ''} onChange={(m) => setList('gallery', 'galleryMobile', 6, i, m)} />
+            </Cell>
+          ))}
+        </div>
+      </AdminCard>
+
+      <AdminCard title="10. Welcome popup" description="Landscape 16:10, e.g. 1600 × 1000 px.">
+        <MediaPair aspect="aspect-[16/10]" laptop={cur.popupImage ?? ''} phone={cur.popupImageMobile ?? ''} onChange={(m) => setPair('popupImage', 'popupImageMobile', m)} />
+      </AdminCard>
+
+      <div className="flex justify-end">
+        <Button type="button" size="lg" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
+          <Save /> Save all
+        </Button>
+      </div>
+    </div>
+  )
+}

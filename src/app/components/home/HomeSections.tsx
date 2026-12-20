@@ -2,9 +2,10 @@ import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { faqs } from '../../../data/pages'
-import { WEAVES, type HomeSectionId, type Product } from '../../../shared/types'
+import { CEREMONIES, SAREE_EDIT, WEAVES, sectionKey, type HomeSectionId, type Product, type SectionGroup } from '../../../shared/types'
 import { useStore } from '../../lib/store'
-import { Media } from '../Media'
+import { Media, useDeviceSrc } from '../Media'
+import { EditorialPlaceholder } from '../Placeholder'
 import { cx } from '../../lib/cx'
 import { ProductCard } from '../ProductCard'
 import { Container } from '../ui'
@@ -15,7 +16,7 @@ const BANDS = [
   { label: '₹10,000 to ₹15,000', min: 10000, max: 15000 },
   { label: '₹15,000 and above', min: 15000, max: Infinity },
 ]
-const CEREMONIES = ['Haldi', 'Mehendi', 'Soirée', 'Wedding']
+const TONES = ['gold', 'rose', 'ivory', 'sage'] as const
 const chip = 'inline-flex min-h-11 items-center border border-line px-5 text-[13px] transition-colors hover:border-fg'
 
 function Section({ title, link, children }: { title: string; link?: string; children: ReactNode }) {
@@ -44,15 +45,25 @@ function Rail({ items }: { items: Product[] }) {
   )
 }
 
-function Tiles({ tiles }: { tiles: { name: string; to: string; image?: string }[] }) {
+interface TileData { name: string; to: string; key: string; fallback?: string }
+
+function Tile({ t, index }: { t: TileData; index: number }) {
+  const { settings } = useStore()
+  const entry = settings.sectionImages?.[t.key]
+  const own = useDeviceSrc(entry?.image, entry?.imageMobile)
+  const src = own || t.fallback
+  return (
+    <Link to={t.to} className="image-frame relative block aspect-[3/4] overflow-hidden bg-surface-2">
+      {src ? <Media src={src} alt={t.name} className="size-full object-cover" /> : <div className="absolute inset-0"><EditorialPlaceholder tone={TONES[index % TONES.length]} compact /></div>}
+      <span className="font-display absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-12 text-[26px] text-white">{t.name}</span>
+    </Link>
+  )
+}
+
+function Tiles({ tiles }: { tiles: TileData[] }) {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {tiles.map((t) => (
-        <Link key={t.name} to={t.to} className="image-frame relative block aspect-[3/4] overflow-hidden bg-surface-2">
-          {t.image && <Media src={t.image} className="size-full object-cover" />}
-          <span className="font-display absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/70 to-transparent p-4 pt-12 text-[26px] text-white">{t.name}</span>
-        </Link>
-      ))}
+      {tiles.map((t, i) => <Tile key={t.key} t={t} index={i} />)}
     </div>
   )
 }
@@ -98,15 +109,18 @@ export function HomeSections() {
 
   const festive = products.filter((p) => p.collections.includes('festive-wear') || p.occasions.includes('Festive'))
   const ready = products.filter((p) => p.readyToShip && p.stock > 0)
-  const sarees = ['Banarasi', 'Kanjeevaram', 'Patola'].flatMap((w) => {
+  // A tile shows when its cover was uploaded in Admin → Section images, or when products exist for it.
+  const hasCover = (g: SectionGroup, n: string) => Boolean(settings.sectionImages?.[sectionKey(g, n)]?.image)
+  const sarees: TileData[] = SAREE_EDIT.flatMap((w) => {
     const match = products.filter((p) => p.weave === w)
-    return match.length ? [{ name: w, to: `/shop?weave=${w}`, image: match.map((p) => p.images[0]).find(Boolean) }] : []
+    return match.length || hasCover('saree', w) ? [{ name: w, to: `/shop?weave=${w}`, key: sectionKey('saree', w), fallback: match.map((p) => p.images[0]).find(Boolean) }] : []
   })
-  const ceremonies = CEREMONIES.flatMap((o) => {
+  const ceremonies: TileData[] = CEREMONIES.flatMap((o) => {
     const match = products.filter((p) => p.occasions.includes(o))
-    return match.length ? [{ name: o, to: `/shop?occasion=${encodeURIComponent(o)}`, image: match.map((p) => p.images[0]).find(Boolean) }] : []
+    return match.length || hasCover('ceremony', o) ? [{ name: o, to: `/shop?occasion=${encodeURIComponent(o)}`, key: sectionKey('ceremony', o), fallback: match.map((p) => p.images[0]).find(Boolean) }] : []
   })
-  const weaves = WEAVES.filter((w) => products.some((p) => p.weave === w))
+  const weaveTiles: TileData[] = WEAVES.filter((w) => hasCover('weave', w)).map((w) => ({ name: w, to: `/shop?weave=${encodeURIComponent(w)}`, key: sectionKey('weave', w) }))
+  const weaves = WEAVES.filter((w) => !hasCover('weave', w) && products.some((p) => p.weave === w))
 
   return (
     <>
@@ -119,9 +133,10 @@ export function HomeSections() {
       {on('ready') && ready.length > 0 && (
         <Section title="Ready to ship" link="/shop?ready=1"><Rail items={ready} /></Section>
       )}
-      {on('weaves') && weaves.length > 0 && (
+      {on('weaves') && (weaves.length > 0 || weaveTiles.length > 0) && (
         <Section title="Shop by weave">
-          <div className="flex flex-wrap gap-2">
+          {weaveTiles.length > 0 && <Tiles tiles={weaveTiles} />}
+          <div className={cx('flex flex-wrap gap-2', weaveTiles.length > 0 && 'mt-6')}>
             {weaves.map((w) => <Link key={w} to={`/shop?weave=${encodeURIComponent(w)}`} className={chip}>{w}</Link>)}
           </div>
         </Section>

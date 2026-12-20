@@ -981,6 +981,18 @@ app.put('/api/admin/settings', async (c) => {
       .filter((t) => t.name && t.text)
       .slice(0, 12)
   }
+  if ('sectionImages' in body) {
+    if (!isObject(body.sectionImages)) return c.json({ error: 'Section images must be an object.' }, 400)
+    const out: Record<string, { image: string; imageMobile: string }> = {}
+    for (const [key, v] of Object.entries(body.sectionImages).slice(0, 80)) {
+      if (!/^(saree|ceremony|weave):[a-z0-9-]+$/.test(key) || !isObject(v)) continue
+      const image = str(v.image, 400)
+      const imageMobile = str(v.imageMobile, 400)
+      if (!file(image) || !file(imageMobile)) return c.json({ error: 'Section images must be uploaded from the admin.' }, 400)
+      if (image || imageMobile) out[key] = image ? { image, imageMobile } : { image: imageMobile, imageMobile: '' }
+    }
+    next.sectionImages = out
+  }
   await catalogue.saveSettings(db, next)
   return noStore(c, { settings: next })
 })

@@ -40,6 +40,21 @@ export type CategoryKind = 'category' | 'collection'
 
 export const WEAVES = ['Banarasi', 'Kanjeevaram', 'Patola', 'Tussar', 'Bandhani', 'Chanderi', 'Linen', 'Organza', 'Pre-draped', 'Ready blouse']
 
+/** Homepage tile groups. Their cover photos are uploaded in Admin → Section images. */
+export const SAREE_EDIT = ['Banarasi', 'Kanjeevaram', 'Patola']
+export const CEREMONIES = ['Haldi', 'Mehendi', 'Soirée', 'Wedding']
+export type SectionGroup = 'saree' | 'ceremony' | 'weave'
+export interface SectionImage {
+  image: string
+  /** Phone version. Empty = use `image`. */
+  imageMobile?: string
+}
+/** Storage key for one tile cover, e.g. saree:banarasi, ceremony:soiree, weave:ready-blouse. */
+export function sectionKey(group: SectionGroup, name: string): string {
+  const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+  return `${group}:${slug}`
+}
+
 export interface Category {
   id: string
   slug: string
@@ -203,6 +218,8 @@ export interface Settings {
   featureScript?: string
   featureTitle?: string
   featureText?: string
+  /** Cover photos for the saree edit, ceremony and weave tiles. Edited in Admin → Section images. */
+  sectionImages?: Record<string, SectionImage>
   /** Homepage sections switched off in Admin. */
   hiddenSections?: HomeSectionId[]
   whatsappNumber: string
