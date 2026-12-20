@@ -43,13 +43,13 @@ export const WEAVES = ['Banarasi', 'Kanjeevaram', 'Patola', 'Tussar', 'Bandhani'
 /** Homepage tile groups. Their cover photos are uploaded in Admin → Section images. */
 export const SAREE_EDIT = ['Banarasi', 'Kanjeevaram', 'Patola']
 export const CEREMONIES = ['Haldi', 'Mehendi', 'Soirée', 'Wedding']
-export type SectionGroup = 'saree' | 'ceremony' | 'weave'
+export type SectionGroup = 'saree' | 'ceremony' | 'weave' | 'section'
 export interface SectionImage {
   image: string
   /** Phone version. Empty = use `image`. */
   imageMobile?: string
 }
-/** Storage key for one tile cover, e.g. saree:banarasi, ceremony:soiree, weave:ready-blouse. */
+/** Storage key for one tile cover, e.g. saree:banarasi, section:arrivals (a whole-section cover), ceremony:soiree, weave:ready-blouse. */
 export function sectionKey(group: SectionGroup, name: string): string {
   const slug = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
   return `${group}:${slug}`

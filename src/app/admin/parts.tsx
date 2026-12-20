@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-export function AdminCard({ title, action, children, description, noJump, group }: { title?: string; action?: ReactNode; children: ReactNode; description?: string; noJump?: boolean; group?: string }) {
+export function AdminCard({ title, action, children, description, noJump, group, id }: { title?: string; action?: ReactNode; children: ReactNode; description?: string; noJump?: boolean; group?: string; id?: string }) {
   return (
-    <section data-jump={title && !noJump ? true : undefined} data-group={group} className="scroll-mt-44 rounded-card border border-line bg-surface p-5 sm:p-6">
+    <section id={id} data-jump={title && !noJump ? true : undefined} data-group={group} className="scroll-mt-44 rounded-card border border-line bg-surface p-5 sm:p-6">
       {(title || action) && (
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -37,10 +37,11 @@ function jumpTo(id: string, from: HTMLElement | null) {
  * "Jump to section" dropdown. Lists every element marked data-jump (inside the same form if there is one,
  * otherwise on the page). Label = data-label, or the card's heading. Picking one scrolls straight to it.
  */
-export function JumpMenu() {
+export function JumpMenu({ items: fixed }: { items?: { id: string; label: string }[] } = {}) {
   const ref = useRef<HTMLSelectElement>(null)
   const [items, setItems] = useState<{ id: string; label: string; group?: string }[]>([])
   useEffect(() => {
+    if (fixed) return
     const root: ParentNode = ref.current?.closest('form') ?? document
     const els = [...root.querySelectorAll<HTMLElement>('[data-jump]')]
     setItems(
@@ -50,6 +51,7 @@ export function JumpMenu() {
       }),
     )
   }, [])
+  const list = fixed ?? items
   return (
     <select
       ref={ref}
@@ -59,10 +61,10 @@ export function JumpMenu() {
       className={`${adminInput} w-full font-medium`}
     >
       <option value="">Section pe jao ↓</option>
-      {items.filter((it) => !it.group).map((it) => (
+      {list.filter((it) => !('group' in it && it.group)).map((it) => (
         <option key={it.id} value={it.id}>{it.label}</option>
       ))}
-      {[...new Set(items.map((it) => it.group).filter(Boolean))].map((g) => (
+      {[...new Set(items.map((it) => it.group).filter(Boolean))].filter(() => !fixed).map((g) => (
         <optgroup key={g} label={g}>
           {items.filter((it) => it.group === g).map((it) => (
             <option key={it.id} value={it.id}>{it.label}</option>

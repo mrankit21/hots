@@ -26,6 +26,8 @@ const NO_COVER: Record<string, string> = {
   bestsellers: 'No cover image here. This section shows your products, so upload their photos in Products.',
   faq: 'Text only. Edit it in Website content.',
 }
+/** Product sections that can have a cover banner above them on the homepage. */
+const COVER_SECTIONS = ['arrivals', 'festive', 'budget', 'ready', 'bestsellers']
 const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)
 const slots = (list: string[] | undefined, n: number) => Array.from({ length: n }, (_, i) => list?.[i] ?? '')
 const heroOf = (s: Settings): HeroSlideContent[] => (s.heroSlides.length ? s.heroSlides : heroDefaults.map(({ id: _id, ...slide }) => slide))
@@ -113,11 +115,12 @@ export function AdminSectionImages() {
   const filled =
     homeCats.filter((c) => c.image).length +
     tiles.filter((t) => tileMap[sectionKey(t.group, t.name)]?.image).length +
+    COVER_SECTIONS.filter((id) => tileMap[sectionKey('section', id)]?.image).length +
     hero.filter((h) => h.poster || h.videoSrc).length +
     [cur.storyImage, cur.bannerImage, cur.popupImage].filter(Boolean).length +
     slots(cur.gallery, 6).filter(Boolean).length +
     slots(cur.storyPhotos, 4).filter(Boolean).length
-  const total = homeCats.length + tiles.length + hero.length + 3 + 6 + 4
+  const total = homeCats.length + tiles.length + COVER_SECTIONS.length + hero.length + 3 + 6 + 4
   const unsaved = dirty.size + dirtyCats.size > 0
 
   async function save() {
@@ -167,7 +170,7 @@ export function AdminSectionImages() {
       </div>
 
       <div className="sticky top-16 z-20 flex items-center gap-2 rounded-card border border-line bg-bg/95 p-2 backdrop-blur">
-        <div className="min-w-0 flex-1"><JumpMenu /></div>
+        <div className="min-w-0 flex-1"><JumpMenu items={HOME_SECTIONS.map((x, n) => ({ id: `sec-${x.id}`, label: `${n + 1}. ${x.label}` }))} /></div>
         <Button type="button" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
           <Save /> Save{unsaved ? ' *' : ''}
         </Button>
@@ -178,6 +181,7 @@ export function AdminSectionImages() {
       {HOME_SECTIONS.map((sec, i) => (
         <AdminCard
           key={sec.id}
+          id={`sec-${sec.id}`}
           title={`${i + 1}. ${sec.label}`}
           description={DESCRIPTIONS[sec.id]}
           action={cur.hiddenSections?.includes(sec.id) ? <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted">Hidden on website</span> : undefined}
@@ -210,6 +214,10 @@ export function AdminSectionImages() {
             tileGroup('ceremony', CEREMONIES)
           ) : sec.id === 'weaves' ? (
             tileGroup('weave', WEAVES)
+          ) : COVER_SECTIONS.includes(sec.id) ? (
+            <Cell title="Section cover (banner above the products)" hint="Wide on laptop (2100 × 900 px), tall on phone (1200 × 1500 px). Product photos are still uploaded in Products.">
+              <MediaPair aspect="aspect-[16/9]" allow={['image']} laptop={tileMap[sectionKey('section', sec.id)]?.image ?? ''} phone={tileMap[sectionKey('section', sec.id)]?.imageMobile ?? ''} onChange={(m) => setTile(sectionKey('section', sec.id), m)} />
+            </Cell>
           ) : (
             <p className="text-[13px] text-muted">{NO_COVER[sec.id]}</p>
           )}

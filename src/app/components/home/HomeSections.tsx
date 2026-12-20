@@ -8,6 +8,7 @@ import { Media, useDeviceSrc } from '../Media'
 import { EditorialPlaceholder } from '../Placeholder'
 import { cx } from '../../lib/cx'
 import { ProductCard } from '../ProductCard'
+import { SectionCover } from './SectionCover'
 import { Container } from '../ui'
 
 const BANDS = [
@@ -19,8 +20,10 @@ const BANDS = [
 const TONES = ['gold', 'rose', 'ivory', 'sage'] as const
 const chip = 'inline-flex min-h-11 items-center border border-line px-5 text-[13px] transition-colors hover:border-fg'
 
-function Section({ title, link, children }: { title: string; link?: string; children: ReactNode }) {
+function Section({ title, link, cover, children }: { title: string; link?: string; cover?: string; children: ReactNode }) {
   return (
+    <>
+    {cover && <SectionCover id={cover} />}
     <section className="pt-20 sm:pt-28" aria-label={title}>
       <Container>
         <div className="flex items-end justify-between gap-4">
@@ -30,6 +33,7 @@ function Section({ title, link, children }: { title: string; link?: string; chil
         <div className="mt-8">{children}</div>
       </Container>
     </section>
+    </>
   )
 }
 
@@ -77,7 +81,7 @@ function BudgetEdit() {
   const pool = wedding.filter((p) => !tab || p.category === tab)
   const bands = BANDS.map((b) => ({ ...b, items: pool.filter((p) => p.price >= b.min && p.price < b.max) })).filter((b) => b.items.length)
   return (
-    <Section title="Wedding guest edit, by budget">
+    <Section title="Wedding guest edit, by budget" cover="budget">
       <div className="flex flex-wrap gap-2">
         {[{ slug: '', name: 'All' }, ...tabs].map((c) => (
           <button key={c.slug} type="button" aria-pressed={tab === c.slug} onClick={() => setTab(c.slug)} className={cx(chip, tab === c.slug && 'border-fg bg-fg text-ivory')}>
@@ -125,13 +129,13 @@ export function HomeSections() {
   return (
     <>
       {on('festive') && festive.length > 0 && (
-        <Section title="The festive edit" link="/shop?occasion=Festive"><Rail items={festive} /></Section>
+        <Section title="The festive edit" link="/shop?occasion=Festive" cover="festive"><Rail items={festive} /></Section>
       )}
       {on('budget') && <BudgetEdit />}
       {on('sarees') && sarees.length > 0 && <Section title="The saree edit"><Tiles tiles={sarees} /></Section>}
       {on('ceremonies') && ceremonies.length > 0 && <Section title="For every ceremony"><Tiles tiles={ceremonies} /></Section>}
       {on('ready') && ready.length > 0 && (
-        <Section title="Ready to ship" link="/shop?ready=1"><Rail items={ready} /></Section>
+        <Section title="Ready to ship" link="/shop?ready=1" cover="ready"><Rail items={ready} /></Section>
       )}
       {on('weaves') && (weaves.length > 0 || weaveTiles.length > 0) && (
         <Section title="Shop by weave">

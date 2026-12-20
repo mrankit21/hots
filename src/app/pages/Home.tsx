@@ -13,6 +13,7 @@ import { HomeFaq, HomeSections } from '../components/home/HomeSections'
 import { FeaturedCollections } from '../components/home/FeaturedCollections'
 import { InstagramGallery } from '../components/home/InstagramGallery'
 import { NewArrivalsCarousel } from '../components/home/NewArrivalsCarousel'
+import { SectionCover } from '../components/home/SectionCover'
 import { SignatureCampaign } from '../components/home/SignatureCampaign'
 import { WhatsAppGroup } from '../components/home/WhatsAppGroup'
 import { TestimonialsSlider } from '../components/home/TestimonialsSlider'
@@ -48,13 +49,20 @@ export function Home() {
       <BrandTicker />
 
       {on('collections') && <FeaturedCollections categories={categories} />}
-      {on('arrivals') && <NewArrivalsCarousel products={newArrivals} />}
+      {on('arrivals') && (
+        <>
+          <SectionCover id="arrivals" />
+          <NewArrivalsCarousel products={newArrivals} />
+        </>
+      )}
       <HomeSections />
       <BrandStory />
       <ClientStories />
       <SignatureCampaign />
 
       {on('bestsellers') && bestsellers.length > 0 && (
+        <>
+        <SectionCover id="bestsellers" />
         <section className="pt-20 sm:pt-32" aria-labelledby="bestsellers-heading">
           <Container>
             <Reveal>
@@ -77,6 +85,7 @@ export function Home() {
             </div>
           </Container>
         </section>
+        </>
       )}
 
       <section className="pt-20 sm:pt-32" aria-label="Our promises">
