@@ -2,7 +2,7 @@ import { Save } from 'lucide-react'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import { heroSlides as heroDefaults } from '../../config/heroSlides'
-import { CEREMONIES, SAREE_EDIT, WEAVES, sectionKey, type Category, type HeroSlideContent, type SectionGroup, type SectionImage, type Settings } from '../../shared/types'
+import { CEREMONIES, HOME_SECTIONS, SAREE_EDIT, WEAVES, sectionKey, type Category, type HeroSlideContent, type SectionGroup, type SectionImage, type Settings } from '../../shared/types'
 import { Button, Spinner } from '../components/ui'
 import { api } from '../lib/api'
 import { errorMessage } from '../lib/format'
@@ -12,6 +12,20 @@ import { AdminCard, JumpMenu } from './parts'
 
 type SettingsKey = keyof Settings
 
+const DESCRIPTIONS: Record<string, string> = {
+  collections: 'The first 5 categories become the big homepage tiles, in this order (change order in Categories → sort).',
+  sarees: 'Shown on the homepage as soon as a cover is uploaded, even with no products yet.',
+  weaves: 'Weaves with a cover become picture tiles. The rest stay as text buttons.',
+}
+const NO_COVER: Record<string, string> = {
+  arrivals: 'No cover image here. This section shows your products, so upload their photos in Products.',
+  festive: 'No cover image here. This section shows your products, so upload their photos in Products.',
+  budget: 'No images here. It groups your products by price.',
+  ready: 'No cover image here. This section shows your products, so upload their photos in Products.',
+  stories: 'Client story videos are uploaded in Website content.',
+  bestsellers: 'No cover image here. This section shows your products, so upload their photos in Products.',
+  faq: 'Text only. Edit it in Website content.',
+}
 const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u)
 const slots = (list: string[] | undefined, n: number) => Array.from({ length: n }, (_, i) => list?.[i] ?? '')
 const heroOf = (s: Settings): HeroSlideContent[] => (s.heroSlides.length ? s.heroSlides : heroDefaults.map(({ id: _id, ...slide }) => slide))
@@ -145,39 +159,32 @@ export function AdminSectionImages() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="sticky top-16 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-card border border-line bg-bg/95 px-4 py-3 backdrop-blur">
-        <div>
-          <h1 className="font-display text-[30px] leading-none">Section images</h1>
-          <p className="mt-1 text-[12.5px] text-muted">
-            {filled} of {total} homepage covers uploaded. Upload everything, then press Save once. Product photos stay in Products.
-          </p>
-        </div>
-        <div className="w-full sm:order-last"><JumpMenu /></div>
-        <div className="flex items-center gap-3">
-          {unsaved && state !== 'saving' && <span className="text-[12.5px] text-accent">Unsaved changes</span>}
-          {state === 'saved' && <span className="text-[13px] text-[#3d6b3c]">Saved. Website updated.</span>}
-          {state === 'error' && <span className="max-w-xs text-[13px] text-[#a03325]">{message}</span>}
-          <Button type="button" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
-            <Save /> Save all
-          </Button>
-        </div>
+      <div>
+        <h1 className="font-display text-[30px] leading-none">Section images</h1>
+        <p className="mt-1.5 text-[12.5px] text-muted">
+          {filled} of {total} homepage covers uploaded. Sections 1–11 have the same numbers and names as Admin → Homepage sections. Upload everything, then press Save all once. Product photos stay in Products.
+        </p>
       </div>
 
-      <AdminCard title="1. Hero slides" description="Top of the homepage. Photo or video. Texts and buttons stay in Website content.">
-        <div className="flex flex-col gap-4">
-          {hero.map((h, i) => (
-            <Cell key={i} title={`Slide ${i + 1}${h.title ? ` · ${h.title}` : ''}`}>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <MediaSlot label="Laptop / desktop" aspect="aspect-[16/9]" value={h.videoSrc || h.poster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { videoSrc: url } : { poster: url, videoSrc: '' })} />
-                <MediaSlot label="Phone" aspect="aspect-[9/16]" hint="Optional. Empty = phones show the laptop upload." value={h.mobileVideoSrc || h.mobilePoster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { mobileVideoSrc: url } : { mobilePoster: url, mobileVideoSrc: '' })} />
-              </div>
-            </Cell>
-          ))}
-        </div>
-      </AdminCard>
+      <div className="sticky top-16 z-20 flex items-center gap-2 rounded-card border border-line bg-bg/95 p-2 backdrop-blur">
+        <div className="min-w-0 flex-1"><JumpMenu /></div>
+        <Button type="button" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
+          <Save /> Save{unsaved ? ' *' : ''}
+        </Button>
+      </div>
+      {state === 'saved' && <p className="text-[13px] text-[#3d6b3c]">Saved. Website updated.</p>}
+      {state === 'error' && <p role="alert" className="rounded-control bg-[#f8e7e2] px-4 py-3 text-[13px] text-[#8f2f20]">{message}</p>}
 
-      <AdminCard title="2. Drapes for every chapter" description="The first 5 categories become the big homepage tiles, in this order (change order in Categories → sort).">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {HOME_SECTIONS.map((sec, i) => (
+        <AdminCard
+          key={sec.id}
+          title={`${i + 1}. ${sec.label}`}
+          description={DESCRIPTIONS[sec.id]}
+          action={cur.hiddenSections?.includes(sec.id) ? <span className="rounded-full bg-surface-2 px-2.5 py-1 text-[11px] text-muted">Hidden on website</span> : undefined}
+        >
+          {sec.id === 'collections' ? (
+            <>
+<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {homeCats.map((c, i) => (
             <Cell key={c.id} title={`${i + 1}. ${c.name}`}>
               <MediaPair aspect="aspect-[3/4]" laptop={c.image} phone={c.imageMobile ?? ''} onChange={(m) => setCover(c.id, m)} />
@@ -196,27 +203,42 @@ export function AdminSectionImages() {
             </div>
           </details>
         )}
+            </>
+          ) : sec.id === 'sarees' ? (
+            tileGroup('saree', SAREE_EDIT)
+          ) : sec.id === 'ceremonies' ? (
+            tileGroup('ceremony', CEREMONIES)
+          ) : sec.id === 'weaves' ? (
+            tileGroup('weave', WEAVES)
+          ) : (
+            <p className="text-[13px] text-muted">{NO_COVER[sec.id]}</p>
+          )}
+        </AdminCard>
+      ))}
+
+      <h2 className="font-display mt-4 text-[24px] leading-none">Other website images</h2>
+      <AdminCard noJump title="Hero slides" description="Top of the homepage. Photo or video. Texts and buttons stay in Website content.">
+        <div className="flex flex-col gap-4">
+          {hero.map((h, i) => (
+            <Cell key={i} title={`Slide ${i + 1}${h.title ? ` · ${h.title}` : ''}`}>
+              <div className="grid gap-5 sm:grid-cols-2">
+                <MediaSlot label="Laptop / desktop" aspect="aspect-[16/9]" value={h.videoSrc || h.poster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { videoSrc: url } : { poster: url, videoSrc: '' })} />
+                <MediaSlot label="Phone" aspect="aspect-[9/16]" hint="Optional. Empty = phones show the laptop upload." value={h.mobileVideoSrc || h.mobilePoster || ''} onChange={(url) => patchHero(i, isVideo(url) ? { mobileVideoSrc: url } : { mobilePoster: url, mobileVideoSrc: '' })} />
+              </div>
+            </Cell>
+          ))}
+        </div>
       </AdminCard>
 
-      <AdminCard title="3. The saree edit" description="Shown on the homepage as soon as a cover is uploaded, even with no products yet.">
-        {tileGroup('saree', SAREE_EDIT)}
-      </AdminCard>
-
-      <AdminCard title="4. For every ceremony">{tileGroup('ceremony', CEREMONIES)}</AdminCard>
-
-      <AdminCard title="5. Shop by weave" description="Weaves with a cover become picture tiles. The rest stay as text buttons.">
-        {tileGroup('weave', WEAVES)}
-      </AdminCard>
-
-      <AdminCard title="6. Brand story">
+      <AdminCard noJump title="Brand story">
         <MediaPair aspect="aspect-[4/5]" laptop={cur.storyImage} phone={cur.storyImageMobile ?? ''} onChange={(m) => setPair('storyImage', 'storyImageMobile', m)} note="Portrait 4:5, e.g. 1200 × 1500 px." />
       </AdminCard>
 
-      <AdminCard title="7. Signature campaign band" description="Full-width band. A photo or a video. Empty = the built-in HOTS film.">
+      <AdminCard noJump title="Signature campaign band" description="Full-width band. A photo or a video. Empty = the built-in HOTS film.">
         <MediaPair aspect="aspect-[16/9]" laptop={cur.bannerImage} phone={cur.bannerImageMobile ?? ''} onChange={(m) => setPair('bannerImage', 'bannerImageMobile', m)} note="Wide on laptop (1920 × 1080), tall on phone (1080 × 1920)." />
       </AdminCard>
 
-      <AdminCard title="8. Store photos" description="The cream feature band (up to 4 photos).">
+      <AdminCard noJump title="Store photos" description="The cream feature band (up to 4 photos).">
         <div className="grid gap-4 sm:grid-cols-2">
           {Array.from({ length: 4 }, (_, i) => (
             <Cell key={i} title={`Photo ${i + 1}`}>
@@ -226,7 +248,7 @@ export function AdminSectionImages() {
         </div>
       </AdminCard>
 
-      <AdminCard title="9. Instagram edit" description="6 tiles. Titles and captions stay in Website content.">
+      <AdminCard noJump title="Instagram edit" description="6 tiles. Titles and captions stay in Website content.">
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
             <Cell key={i} title={`Tile ${i + 1}`}>
@@ -236,9 +258,10 @@ export function AdminSectionImages() {
         </div>
       </AdminCard>
 
-      <AdminCard title="10. Welcome popup" description="Landscape 16:10, e.g. 1600 × 1000 px.">
+      <AdminCard noJump title="Welcome popup" description="Landscape 16:10, e.g. 1600 × 1000 px.">
         <MediaPair aspect="aspect-[16/10]" laptop={cur.popupImage ?? ''} phone={cur.popupImageMobile ?? ''} onChange={(m) => setPair('popupImage', 'popupImageMobile', m)} />
       </AdminCard>
+
 
       <div className="flex justify-end">
         <Button type="button" size="lg" loading={state === 'saving'} disabled={!unsaved} onClick={() => void save()}>
